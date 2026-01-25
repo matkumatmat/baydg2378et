@@ -20,6 +20,10 @@ from app.application.user.session.SessionLookupService import SessionLookupServi
 # User Dependencies
 from app.infrastructure.adapter.repository.DatabaseUserRepository import DatabaseUserRepository
 from app.application.user.register.UserRegistrationService import UserRegistrationService
+from app.application.user.login.UserLoginService import UserLoginService
+
+# Auth Dependencies
+from app.application.authentication.token.TokenService import TokenService
 
 # Notification Dependencies
 from app.infrastructure.notification.LoggingNotificationService import LoggingNotificationService
@@ -40,31 +44,44 @@ class Dependencies:
         await self.redis_connection.initialize()
     
     async def get_user_registration_service(self) -> UserRegistrationService:
-        """Factory method untuk User Registration Service"""
-        
-        # Get database session
+        """Factory method for User Registration Service"""
         async for session in self.db_connection.get_session():
-            # Create repositories
             user_repository = DatabaseUserRepository(session)
-            
-            # Create utilities
             password_hasher = Salter()
             uuid_generator = UuidGenerator()
             datetime_utils = DateTimeConverter()
-            
-            # Create OTP service
             otp_service = await self._create_otp_service(session)
-            
-            # Create Session repository (Redis + DB lookup)
             session_lookup_service = await self._create_session_lookup_service(session)
-            
-            # Create Unit of Work
             uow = SQLAlchemyUnitOfWork(session)
             
             return UserRegistrationService(
                 user_repository=user_repository,
-                session_repository=session_lookup_service,  # Gunakan lookup service
+                session_repository=session_lookup_service,
                 otp_service=otp_service,
+                password_hasher=password_hasher,
+                uuid_generator=uuid_generator,
+                datetime_utils=datetime_utils,
+                uow=uow
+            )
+
+    async def get_user_login_service(self) -> UserLoginService:
+        """Factory method for User Login Service"""
+        async for session in self.db_connection.get_session():
+            user_repository = DatabaseUserRepository(session)
+            session_lookup_service = await self._create_session_lookup_service(session)
+            otp_service = await self._create_otp_service(session)
+            
+            uuid_generator = UuidGenerator()
+            token_service = TokenService(self.settings.jwt, uuid_generator)
+            password_hasher = Salter()
+            datetime_utils = DateTimeConverter()
+            uow = SQLAlchemyUnitOfWork(session)
+            
+            return UserLoginService(
+                user_repository=user_repository,
+                session_repository=session_lookup_service,
+                otp_service=otp_service,
+                token_service=token_service,
                 password_hasher=password_hasher,
                 uuid_generator=uuid_generator,
                 datetime_utils=datetime_utils,
@@ -72,23 +89,16 @@ class Dependencies:
             )
     
     async def _create_otp_service(self, db_session) -> OtpService:
-        """Helper untuk membuat OTP service"""
-        # Redis storage untuk OTP
+        """Helper to create OTP service"""
         redis_storage = RedisOtpStorage(self.redis_connection)
-        
-        # Database repository untuk OTP
         otp_repository = DatabaseOtpCodeRepository(db_session)
-        
-        # Utilities
         salter = Salter()
         uuid_generator = UuidGenerator()
         datetime_utils = DateTimeConverter()
         
-        # OTP Policy
         from app.domain.authentication.Otp import OtpPolicy
         otp_policy = OtpPolicy.default()
         
-        # OTP Factory
         otp_factory = OtpCodeFactory(
             salter=salter,
             uuid_generator=uuid_generator,
@@ -96,18 +106,15 @@ class Dependencies:
             otp_policy=otp_policy
         )
         
-        # OTP Rate Limiter
         redis_client = await self.redis_connection.get_client()
         otp_limiter = OtpRateLimiter(
             redis_client=redis_client,
-            max_requests=3,  # Max 3 attempts
-            window_seconds=900  # 15 minutes
+            max_requests=3,
+            window_seconds=900
         )
         
-        # Notification services
         notification_service = LoggingNotificationService()
         
-        # Create OTP Service
         from app.application.user.otp.OtpService import OtpService
         return OtpService(
             storage=redis_storage,
@@ -119,7 +126,7 @@ class Dependencies:
         )
     
     async def _create_session_lookup_service(self, db_session):
-        """Helper untuk membuat Session Lookup Service"""
+        """Helper to create Session Lookup Service"""
         redis_session_repo = RedisSessionRepository(self.redis_connection)
         db_session_repo = DatabaseSessionRepository(db_session)
         datetime_utils = DateTimeConverter()
@@ -143,8 +150,8 @@ _global_deps: Dependencies | None = None
 async def get_global_deps() -> Dependencies:
     global _global_deps
     if _global_deps is None:
-        from app.config.SettingsLoader import SettingsLoader
-        settings = SettingsLoader.load()
+        from app.env.Settings import Settings
+        settings = Settings() # Pydantic settings loads from env
         _global_deps = Dependencies(settings)
         await _global_deps.initialize()
     return _global_deps
