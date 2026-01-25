@@ -1,3 +1,4 @@
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
@@ -6,6 +7,7 @@ from app.infrastructure.dependencies import Dependencies, get_global_deps
 from app.application.utils.NetworkUtils import NetworkUtils
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
+logger = structlog.get_logger()
 
 async def send_welcome_notification(user_id: UUID, email: str | None = None, phone: str | None = None) -> None:
     """
@@ -53,9 +55,10 @@ async def register_user(
         }
 
     except ValueError as e:
+        logger.warning("Registration validation error", error=str(e))
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        # Log error here
+        logger.exception("Registration failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.post("/verify-registration")
@@ -86,8 +89,10 @@ async def verify_registration(
         }
 
     except ValueError as e:
+        logger.warning("Verification validation error", error=str(e))
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        logger.exception("Verification failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.post("/resend-verification")
@@ -120,8 +125,10 @@ async def resend_verification(
         }
 
     except ValueError as e:
+        logger.warning("Resend validation error", error=str(e))
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        logger.exception("Resend failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.post("/login")
@@ -148,8 +155,10 @@ async def login(
             "expires_at": response.expires_at.isoformat() if response.expires_at else None
         }
     except ValueError as e:
+        logger.warning("Login validation error", error=str(e))
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        logger.exception("Login failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.post("/login/verify")
@@ -178,6 +187,8 @@ async def verify_login(
             "expires_at": response.expires_at.isoformat() if response.expires_at else None
         }
     except ValueError as e:
+        logger.warning("Login verify validation error", error=str(e))
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        logger.exception("Login verify failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
