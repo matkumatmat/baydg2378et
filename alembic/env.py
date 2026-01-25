@@ -7,6 +7,12 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
+# Import your Settings and Base models
+from app.env.Settings import Settings
+from app.infrastructure.orm.Base import Base
+# Make sure to import all models so Base.metadata populates correctly
+from app.infrastructure.orm.models import UserModel, SessionModel, OtpCodeModel
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -16,11 +22,15 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
+# Overwrite the sqlalchemy.url with the one from Settings
+# This dynamically sets the DB URL from Pydantic settings/env vars
+settings = Settings()
+config.set_main_option("sqlalchemy.url", str(settings.database.database_url))
+
+
 # add your model's MetaData object here
 # for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -78,8 +88,12 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
+    """Run migrations in 'online' mode.
 
+    In this scenario we need to create an Engine
+    and associate a connection with the context.
+
+    """
     asyncio.run(run_async_migrations())
 
 
