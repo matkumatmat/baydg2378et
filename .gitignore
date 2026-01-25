@@ -23,16 +23,12 @@ wheels/
 # Virtual Environment
 venv/
 .venv/
-env/
-ENV/
 env.bak/
 venv.bak/
 
 # Environment Variables (CRITICAL - Never commit secrets)
-.env
-.env.*
 !.env.example
-app/env/.env.*
+app/env/.env.production
 !app/env/.env.example
 
 # IDE
