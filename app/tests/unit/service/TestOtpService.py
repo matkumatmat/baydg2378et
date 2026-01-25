@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, Mock, MagicMock
-from uuid import uuid4, UUID
-from datetime import datetime, timezone, timedelta
+from uuid import uuid4
+from datetime import datetime, timezone, timedelta, UTC
 
 from app.application.user.otp.OtpService import OtpService
 from app.application.user.otp.OtpDTO import (
@@ -13,6 +13,7 @@ from app.application.user.otp.OtpDTO import (
 )
 from app.domain.factory.object.ValueObject import OtpDeliveryMethod, OtpPurpose, OtpOperation
 from app.domain.authentication.Otp import OtpCode, OtpPolicy
+from app.application.user.notification.INotificationService import INotificationService
 
 class TestOtpService:
     @pytest.fixture
@@ -39,25 +40,28 @@ class TestOtpService:
         mock_policy.get_max_retries.return_value = 5
         mock_policy.get_code_length.return_value = 6
         mock_policy.get_expiry_timedelta.return_value = timedelta(minutes=5)
+        mock.otp_policy = mock_policy
         
         # Mock factory create method
-        test_otp = OtpCode(
-            id=uuid4(),
-            user_id=None,
-            original_code="123456",
-            code_hash="hashed_123456",
-            delivery_target="test@example.com",
-            delivery_method=OtpDeliveryMethod.EMAIL,  # Use actual enum
-            purpose=OtpPurpose.REGISTRATION,  # Use actual enum
-            expired_at=datetime.now(timezone.utc) + timedelta(minutes=5),
-            created_at=datetime.now(timezone.utc),
-            updated_at=datetime.now(timezone.utc),
-            is_used=False,
-            used_at=None
-        )
-        
-        mock.create.return_value = (test_otp, "123456")
-        mock.otp_policy = mock_policy
+        def create_side_effect(user_id, delivery_target, delivery_method, purpose, current_time):
+            test_otp = OtpCode(
+                id=uuid4(),
+                user_id=user_id,
+                original_code="123456",
+                code_hash="hashed_123456",
+                delivery_target=delivery_target,
+                delivery_method=delivery_method,
+                purpose=purpose,
+                expired_at=current_time + timedelta(minutes=5),
+                created_at=current_time,
+                updated_at=current_time,
+                is_used=False,
+                used_at=None,
+                identifier=None
+            )
+            return test_otp, "123456"
+
+        mock.create.side_effect = create_side_effect
         return mock
 
     @pytest.fixture
@@ -67,21 +71,26 @@ class TestOtpService:
     @pytest.fixture
     def mock_datetime_utils(self):
         mock = Mock()
-        mock.now_utc.return_value = datetime.now(timezone.utc)
+        mock.now_utc.return_value = datetime.now(UTC)
         return mock
 
     @pytest.fixture
-    def otp_service(self, mock_storage, mock_repository, mock_factory, mock_limiter, mock_datetime_utils):
+    def mock_notification_service(self):
+        return AsyncMock(spec=INotificationService)
+
+    @pytest.fixture
+    def otp_service(self, mock_storage, mock_repository, mock_factory, mock_limiter, mock_datetime_utils, mock_notification_service):
         return OtpService(
             storage=mock_storage,
             repository=mock_repository,
             factory=mock_factory,
             limiter=mock_limiter,
-            datetime_utils=mock_datetime_utils
+            datetime_utils=mock_datetime_utils,
+            notification_service=mock_notification_service
         )
 
     @pytest.mark.asyncio
-    async def test_send_otp_success(self, otp_service, mock_storage, mock_limiter, mock_factory):
+    async def test_send_otp_success(self, otp_service, mock_storage, mock_limiter, mock_factory, mock_notification_service):
         """Test successful OTP sending"""
         # Arrange
         request = SendOtpRequestDTO(
@@ -109,6 +118,33 @@ class TestOtpService:
         
         # Verify OTP was stored
         mock_storage.store_otp.assert_called_once()
+
+        # Verify notification was sent
+        mock_notification_service.send_otp_email.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_send_otp_with_existing_session_id(self, otp_service, mock_storage, mock_limiter, mock_notification_service):
+        """Test OTP sending with provided session_id"""
+        # Arrange
+        session_id = uuid4()
+        request = SendOtpRequestDTO(
+            provider_type="email",
+            provider_value="test@example.com",
+            purpose="registration",
+            device_fingerprint="device123",
+            session_id=session_id
+        )
+
+        mock_storage.store_otp.return_value = True
+
+        # Act
+        result = await otp_service.send_otp(request)
+
+        # Assert
+        assert result.session_id == session_id
+        mock_storage.store_otp.assert_called_once()
+        call_args = mock_storage.store_otp.call_args
+        assert call_args.kwargs['session_id'] == session_id
 
     @pytest.mark.asyncio
     async def test_send_otp_rate_limit_exceeded(self, otp_service, mock_limiter):
@@ -164,7 +200,7 @@ class TestOtpService:
             "otp_code": "123456",
             "provider_type": "email",  # lowercase value
             "provider_value": "test@example.com",
-            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat(),
             "retry_count": 0,
             "is_used": False
         }
@@ -199,7 +235,7 @@ class TestOtpService:
             "otp_code": "123456",  # Stored OTP
             "provider_type": "email",
             "provider_value": "test@example.com",
-            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat(),
             "retry_count": 0,
             "is_used": False
         }
@@ -233,7 +269,7 @@ class TestOtpService:
             "otp_code": "123456",
             "provider_type": "email",
             "provider_value": "test@example.com",
-            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat(),
             "retry_count": 4,  # Already at 4 retries
             "is_used": False
         }
@@ -285,7 +321,7 @@ class TestOtpService:
             "otp_code": "123456",
             "provider_type": "email",
             "provider_value": "test@example.com",
-            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat(),
             "retry_count": 0,
             "is_used": True  # Already used
         }
@@ -301,15 +337,12 @@ class TestOtpService:
         assert "Invalid OTP code" in result.error_message
 
     @pytest.mark.asyncio
-    async def test_resend_otp_success(self, otp_service, mock_storage, mock_limiter, mock_factory):
+    async def test_resend_otp_success(self, otp_service, mock_storage, mock_limiter, mock_factory, mock_notification_service):
         """Test successful OTP resend"""
         # Arrange
         session_id = uuid4()
-# Dalam test method test_send_otp_success():
         request = ResendOtpRequestDTO(
-            provider_type="email",  # lowercase
-            provider_value="test@example.com",
-            purpose="registration",  # lowercase  
+            session_id=session_id,
             device_fingerprint="device123",
             ip_address="192.168.1.1"
         )
@@ -319,30 +352,12 @@ class TestOtpService:
             "otp_code": "123456",
             "provider_type": "email",  # lowercase
             "provider_value": "test@example.com",
-            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(minutes=5)).isoformat(),
             "retry_count": 0,
             "is_used": False
         }
         
         mock_storage.get_otp.return_value = mock_storage_data
-        
-        # Create new OTP for resend
-        new_otp = OtpCode(
-            id=session_id,  # Same session ID
-            user_id=None,
-            original_code="654321",
-            code_hash="hashed_654321",
-            delivery_target="test@example.com",
-            delivery_method=OtpDeliveryMethod.EMAIL,
-            purpose=OtpPurpose.REGISTRATION,
-            expired_at=datetime.now(timezone.utc) + timedelta(minutes=5),
-            created_at=datetime.now(timezone.utc),
-            updated_at=datetime.now(timezone.utc),
-            is_used=False,
-            used_at=None
-        )
-        
-        mock_factory.create.return_value = (new_otp, "654321")
         
         # Act
         result = await otp_service.resend_otp(request)
@@ -354,6 +369,8 @@ class TestOtpService:
         
         # Verify OTP was reset in storage
         mock_storage.reset_otp.assert_called_once()
+        # Verify notification was sent again
+        mock_notification_service.send_otp_email.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_resend_otp_session_expired(self, otp_service, mock_storage, mock_limiter):

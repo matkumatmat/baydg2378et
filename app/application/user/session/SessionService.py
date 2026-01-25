@@ -34,7 +34,7 @@ class SessionService:
         )
         session_domain = SessionDomain.from_otp_created(
             otp_entity=otp_entity,
-            device_fingerprint=request.device_fingerprint,
+            identifier=request.device_fingerprint,
             ip_address=request.ip_address
         )
 
@@ -43,7 +43,10 @@ class SessionService:
         return SessionResponseDTO(
             session_id=session_domain.id,
             otp_code=raw_code,
-            expires_at=session_domain.expires_at,
+            expires_at=session_domain.expired_at,
+            status=session_domain.status,
+            type=session_domain.session_type,
+            is_authenticated=False
         )
 
     async def create_authenticated_session(self, user_id: UUID, device_info: str, ip_address: str):
