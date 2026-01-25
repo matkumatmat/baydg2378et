@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from app.domain.factory.object.ValueObject import EnvirontmentType
 
 @dataclass
@@ -8,6 +8,7 @@ class ServerConfig:
     salter_key: str
     jwt_key: str
     hash_key: str
+    allowed_origins: list[str] = field(default_factory=list)
 
     def is_production(self) -> bool:
         return self.environtment == EnvirontmentType.PRODUCTION
@@ -17,3 +18,5 @@ class ServerConfig:
         return self.debug
     def get_salter_key(self) -> str:
         return self.salter_key
+    def get_allowed_origins(self) -> list[str]:
+        return self.allowed_origins
