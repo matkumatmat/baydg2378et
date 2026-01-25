@@ -1,6 +1,6 @@
 import json
 from uuid import UUID
-from datetime import datetime
+from datetime import datetime, timezone, UTC
 from typing import Optional
 from app.application.user.session.ISessionRepository import ISessionRepository
 from app.config.redis.RedisConnection import RedisConnection
@@ -24,7 +24,7 @@ class RedisSessionRepository(ISessionRepository):
             "payload": json.dumps(session.payload) if session.payload else None
         }
 
-        ttl = int((session.expired_at - datetime.utcnow()).total_seconds())
+        ttl = int((session.expired_at - datetime.now(timezone.utc)).total_seconds())
         if ttl > 0:
             await self._redis.set(f"session:{session.id}", data, ex=ttl)
 
