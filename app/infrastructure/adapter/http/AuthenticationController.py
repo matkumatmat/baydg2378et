@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.login.LoginDTO import LoginRequestDTO, ValidateLoginOtpDTO
 from app.infrastructure.dependencies import Dependencies, get_global_deps
+from app.application.utils.NetworkUtils import NetworkUtils
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -17,6 +18,7 @@ async def send_welcome_notification(user_id: UUID, email: str | None = None, pho
 async def register_user(
     request: RegisterUserRequestDTO,
     background_tasks: BackgroundTasks,
+    http_request: Request,
     deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
     """
@@ -24,6 +26,13 @@ async def register_user(
     """
     try:
         registration_service = await deps.get_user_registration_service()
+
+        # Override IP from Request
+        client_ip = NetworkUtils.get_client_ip(http_request)
+        if hasattr(request, 'ip_address'):
+             # We create a new DTO or modify the existing one if it's mutable/we treat it as such for the service layer
+             # Since Pydantic models are frozen by default if configured so, we might need `model_copy`
+             request = request.model_copy(update={"ip_address": client_ip})
 
         # Execute registration
         user_id, session_id = await registration_service.execute(request)
@@ -85,8 +94,9 @@ async def verify_registration(
 async def resend_verification(
     user_id: UUID,
     via: str,  # "email" or "phone"
+    http_request: Request,
     device_fingerprint: str | None = None,
-    ip_address: str | None = None,
+    # ip_address: str | None = None, # Remove direct dependency, use request
     deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
     """
@@ -94,12 +104,13 @@ async def resend_verification(
     """
     try:
         registration_service = await deps.get_user_registration_service()
+        client_ip = NetworkUtils.get_client_ip(http_request)
 
         otp_response = await registration_service.resend_verification_otp(
             user_id=user_id,
             via=via,
             device_fingerprint=device_fingerprint,
-            ip_address=ip_address
+            ip_address=client_ip
         )
 
         return {
@@ -116,6 +127,7 @@ async def resend_verification(
 @router.post("/login")
 async def login(
     request: LoginRequestDTO,
+    http_request: Request,
     deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
     """
@@ -123,6 +135,10 @@ async def login(
     """
     try:
         login_service = await deps.get_user_login_service()
+
+        client_ip = NetworkUtils.get_client_ip(http_request)
+        request = request.model_copy(update={"ip_address": client_ip})
+
         response = await login_service.initiate_login(request)
 
         return {
@@ -139,6 +155,7 @@ async def login(
 @router.post("/login/verify")
 async def verify_login(
     request: ValidateLoginOtpDTO,
+    http_request: Request,
     deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
     """
@@ -146,6 +163,10 @@ async def verify_login(
     """
     try:
         login_service = await deps.get_user_login_service()
+
+        client_ip = NetworkUtils.get_client_ip(http_request)
+        request = request.model_copy(update={"ip_address": client_ip})
+
         response = await login_service.verify_login(request)
 
         return {
