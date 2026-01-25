@@ -68,5 +68,5 @@ class SessionDomain:
             }
         )
     def is_expired(self) -> bool:
-        current_time = datetime.now(timezeone=UTC)
+        current_time = datetime.now(UTC)
         return current_time > self.expired_at

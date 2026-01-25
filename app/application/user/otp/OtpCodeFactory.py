@@ -46,13 +46,17 @@ class OtpCodeFactory:
         otp_entity = OtpCode(
             id=self.uuid_generator.generate(),
             user_id=user_id,
+            original_code=raw_code,
             code_hash=code_hash,
             delivery_method=delivery_method,
             delivery_target=delivery_target,
             purpose=purpose,
-            expires_at=expires_at,
+            expired_at=expires_at,
+            updated_at=current_time,
+            is_used=False,
             used_at=None,
             created_at=current_time,
+            identifier=None
         )
 
         return otp_entity, raw_code

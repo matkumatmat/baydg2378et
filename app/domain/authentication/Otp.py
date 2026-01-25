@@ -7,7 +7,7 @@ from app.domain.factory.object.ValueObject import OtpDeliveryMethod, OtpPurpose
 @dataclass
 class OtpCode:
     id: UUID
-    user_id: UUID
+    user_id: UUID | None
     original_code: str
     code_hash: str
     delivery_target: str
@@ -17,7 +17,7 @@ class OtpCode:
     created_at: datetime
     updated_at: datetime
     is_used: bool
-    used_at: datetime
+    used_at: datetime | None
     identifier: str | None = None
 
     def is_expired(self, current_time: datetime) -> bool:
