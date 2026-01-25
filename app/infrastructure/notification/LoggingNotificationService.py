@@ -40,17 +40,35 @@ class LoggingNotificationService(INotificationService):
 
     async def send_otp_email(self, request: SendOtpEmailRequestDTO) -> NotificationResponseDTO:
         notification_id = self._uuid_generator.generate()
-        logger.info("Sending OTP Email", recipient=request.recipient, otp_code=request.otp_code, notification_id=str(notification_id))
+        logger.info(
+            "Sending OTP Email",
+            recipient=request.recipient,
+            otp_code=request.otp_code,
+            validation_url=request.validation_url,
+            notification_id=str(notification_id)
+        )
         return self._create_response(notification_id, "email")
 
     async def send_otp_sms(self, request: SendOtpSmsRequestDTO) -> NotificationResponseDTO:
         notification_id = self._uuid_generator.generate()
-        logger.info("Sending OTP SMS", recipient=request.recipient, otp_code=request.otp_code, notification_id=str(notification_id))
+        logger.info(
+            "Sending OTP SMS",
+            recipient=request.recipient,
+            otp_code=request.otp_code,
+            validation_url=request.validation_url,
+            notification_id=str(notification_id)
+        )
         return self._create_response(notification_id, "sms")
 
     async def send_otp_whatsapp(self, request: SendOtpWhatsAppRequestDTO) -> NotificationResponseDTO:
         notification_id = self._uuid_generator.generate()
-        logger.info("Sending OTP WhatsApp", recipient=request.recipient, otp_code=request.otp_code, notification_id=str(notification_id))
+        logger.info(
+            "Sending OTP WhatsApp",
+            recipient=request.recipient,
+            otp_code=request.otp_code,
+            validation_url=request.validation_url,
+            notification_id=str(notification_id)
+        )
         return self._create_response(notification_id, "whatsapp")
 
     async def send_marketing_email(self, request: SendMarketingEmailRequestDTO) -> NotificationResponseDTO:

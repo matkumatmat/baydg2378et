@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
+from app.application.user.login.LoginDTO import LoginRequestDTO, ValidateLoginOtpDTO
 from app.infrastructure.dependencies import Dependencies, get_global_deps
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -107,6 +108,54 @@ async def resend_verification(
             "message": f"Verification OTP sent via {via}"
         }
 
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/login")
+async def login(
+    request: LoginRequestDTO,
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    """
+    Initiate login: check credentials and send OTP
+    """
+    try:
+        login_service = await deps.get_user_login_service()
+        response = await login_service.initiate_login(request)
+
+        return {
+            "session_id": str(response.session_id),
+            "message": response.message,
+            "next_step": response.next_step,
+            "expires_at": response.expires_at.isoformat() if response.expires_at else None
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/login/verify")
+async def verify_login(
+    request: ValidateLoginOtpDTO,
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    """
+    Verify login OTP and issue tokens
+    """
+    try:
+        login_service = await deps.get_user_login_service()
+        response = await login_service.verify_login(request)
+
+        return {
+            "session_id": str(response.session_id),
+            "message": response.message,
+            "next_step": response.next_step,
+            "access_token": response.access_token,
+            "refresh_token": response.refresh_token,
+            "expires_at": response.expires_at.isoformat() if response.expires_at else None
+        }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

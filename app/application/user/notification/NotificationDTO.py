@@ -48,6 +48,7 @@ class SendOtpEmailRequestDTO(BaseDTO):
     purpose: str = Field(..., min_length=3, max_length=50)
     expires_in_minutes: int = Field(default=10, ge=1, le=60)
     user_name: str | None = None
+    validation_url: str | None = None
 
 
 class SendOtpSmsRequestDTO(BaseDTO):
@@ -55,6 +56,7 @@ class SendOtpSmsRequestDTO(BaseDTO):
     otp_code: str = Field(..., min_length=4, max_length=8)
     purpose: str = Field(..., min_length=3, max_length=50)
     expires_in_minutes: int = Field(default=10, ge=1, le=60)
+    validation_url: str | None = None
 
 
 class SendOtpWhatsAppRequestDTO(BaseDTO):
@@ -62,6 +64,7 @@ class SendOtpWhatsAppRequestDTO(BaseDTO):
     otp_code: str = Field(..., min_length=4, max_length=8)
     purpose: str = Field(..., min_length=3, max_length=50)
     expires_in_minutes: int = Field(default=10, ge=1, le=60)
+    validation_url: str | None = None
 
 
 class SendMarketingEmailRequestDTO(BaseDTO):
