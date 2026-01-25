@@ -1,0 +1,141 @@
+from app.config.database.DatabaseConnection import AsyncPostgresConnection
+from app.config.database.UnitOfWork import SQLAlchemyUnitOfWork
+from app.config.redis.RedisConnection import RedisConnection
+from app.application.utils.DateTime import DateTimeConverter
+from app.application.utils.Cryptography import Salter
+from app.application.utils.UuidGenerator import UuidGenerator
+
+# OTP Dependencies
+from app.infrastructure.adapter.repository.RedisOtpStorage import RedisOtpStorage
+from app.infrastructure.adapter.repository.DatabaseOtpCodeRepository import DatabaseOtpCodeRepository
+from app.application.user.otp.OtpCodeFactory import OtpCodeFactory
+from app.application.user.otp.OtpRateLimiter import OtpRateLimiter
+from app.application.user.otp.OtpService import OtpService
+
+# Session Dependencies
+from app.infrastructure.adapter.repository.RedisSessionRepository import RedisSessionRepository
+from app.infrastructure.adapter.repository.DatabaseSessionRepository import DatabaseSessionRepository
+from app.application.user.session.SessionLookupService import SessionLookupService
+
+# User Dependencies
+from app.infrastructure.adapter.repository.DatabaseUserRepository import DatabaseUserRepository
+from app.application.user.register.UserRegistrationService import UserRegistrationService
+
+# Notification Dependencies (optional)
+from app.infrastructure.notification.EmailNotificationService import EmailNotificationService
+from app.infrastructure.notification.SmsNotificationService import SmsNotificationService
+
+class Dependencies:
+    def __init__(self, settings):
+        self.settings = settings
+        self.db_connection = None
+        self.redis_connection = None
+        
+    async def initialize(self):
+        # Initialize database
+        self.db_connection = AsyncPostgresConnection(self.settings.database)
+        await self.db_connection.initialize()
+        
+        # Initialize Redis
+        self.redis_connection = RedisConnection(self.settings.redis)
+        await self.redis_connection.initialize()
+    
+    async def get_user_registration_service(self) -> UserRegistrationService:
+        """Factory method untuk User Registration Service"""
+        
+        # Get database session
+        async for session in self.db_connection.get_session():
+            # Create repositories
+            user_repository = DatabaseUserRepository(session)
+            
+            # Create utilities
+            password_hasher = Salter()
+            uuid_generator = UuidGenerator()
+            datetime_utils = DateTimeConverter()
+            
+            # Create OTP service
+            otp_service = await self._create_otp_service(session)
+            
+            # Create Session repository (Redis + DB lookup)
+            session_lookup_service = await self._create_session_lookup_service(session)
+            
+            # Create Unit of Work
+            uow = SQLAlchemyUnitOfWork(session)
+            
+            return UserRegistrationService(
+                user_repository=user_repository,
+                session_repository=session_lookup_service,  # Gunakan lookup service
+                otp_service=otp_service,
+                password_hasher=password_hasher,
+                uuid_generator=uuid_generator,
+                datetime_utils=datetime_utils,
+                uow=uow
+            )
+    
+    async def _create_otp_service(self, db_session) -> OtpService:
+        """Helper untuk membuat OTP service"""
+        # Redis storage untuk OTP
+        redis_storage = RedisOtpStorage(self.redis_connection)
+        
+        # Database repository untuk OTP
+        otp_repository = DatabaseOtpCodeRepository(db_session)
+        
+        # Utilities
+        salter = Salter()
+        uuid_generator = UuidGenerator()
+        datetime_utils = DateTimeConverter()
+        
+        # OTP Policy
+        from app.domain.authentication.Otp import OtpPolicy
+        otp_policy = OtpPolicy.default()
+        
+        # OTP Factory
+        otp_factory = OtpCodeFactory(
+            salter=salter,
+            uuid_generator=uuid_generator,
+            datetime_converter=datetime_utils,
+            otp_policy=otp_policy
+        )
+        
+        # OTP Rate Limiter
+        redis_client = await self.redis_connection.get_client()
+        otp_limiter = OtpRateLimiter(
+            redis_client=redis_client,
+            max_requests=3,  # Max 3 attempts
+            window_seconds=900  # 15 minutes
+        )
+        
+        # Notification services
+        email_notifier = EmailNotificationService(self.settings.email)
+        sms_notifier = SmsNotificationService(self.settings.sms)
+        
+        # Create OTP Service
+        from app.application.user.otp.OtpService import OtpService
+        return OtpService(
+            storage=redis_storage,
+            repository=otp_repository,
+            factory=otp_factory,
+            limiter=otp_limiter,
+            datetime_utils=datetime_utils,
+            email_notifier=email_notifier,
+            sms_notifier=sms_notifier
+        )
+    
+    async def _create_session_lookup_service(self, db_session):
+        """Helper untuk membuat Session Lookup Service"""
+        redis_session_repo = RedisSessionRepository(self.redis_connection)
+        db_session_repo = DatabaseSessionRepository(db_session)
+        datetime_utils = DateTimeConverter()
+        
+        return SessionLookupService(
+            redis_repo=redis_session_repo,
+            db_repo=db_session_repo,
+            datetime_utils=datetime_utils
+        )
+    
+    async def cleanup(self):
+        """Cleanup connections"""
+        if self.db_connection:
+            await self.db_connection.close()
+        if self.redis_connection:
+            await self.redis_connection.close()

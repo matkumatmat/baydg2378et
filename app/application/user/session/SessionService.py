@@ -22,7 +22,7 @@ class SessionService:
 
     async def initiate_otp(self, request: CreateOtpSessionRequestDTO) -> SessionResponseDTO:
         current_time = self._date_utils.now_utc()
-        delivery_method = OtpDeliveryMethod(request.provider_type)
+        delivery_method = OtpDeliveryMethod(request.provider_target)
         purpose = OtpPurpose(request.purpose)
 
         otp_entity, raw_code = self._otp_factory.create(

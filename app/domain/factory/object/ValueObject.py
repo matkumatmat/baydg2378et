@@ -61,6 +61,7 @@ class OtpPurpose(str, Enum):
     REGISTRATION = "registration"
     LOGIN = "login"
     PASSWORD_RESET = "password_reset"
+    VERIFICATION = "verification"
 
 
 class DatabaseOperation(str, Enum):

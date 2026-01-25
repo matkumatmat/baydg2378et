@@ -1,8 +1,6 @@
 from abc import ABC, abstractmethod
 from types import TracebackType
-
 from sqlalchemy.ext.asyncio import AsyncSession
-
 
 class IUnitOfWork(ABC):
     @abstractmethod
@@ -52,3 +50,5 @@ class SQLAlchemyUnitOfWork(IUnitOfWork):
             await self.rollback()
         elif not self._committed:
             await self.rollback()
+        
+        await self._session.close()

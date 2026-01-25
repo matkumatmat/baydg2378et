@@ -26,19 +26,19 @@
 │   │   │   │   ├── ISessionStorage.py
 │   │   │   │   ├── SessionDTO.py
 │   │   │   │   ├── SessionFactory.py
-│   │   │   │   ├── SessionInterface.py
 │   │   │   │   └── SessionService.py
 │   │   │   └── AuthenticationDTO.py
 │   │   └── utils
 │   │       ├── Cryptography.py
 │   │       ├── DateTime.py
 │   │       └── UuidGenerator.py
+│   ├── background
+│   │   └── CleanUpService.py
 │   ├── config
 │   │   ├── database
 │   │   │   ├── DatabaseConnection.py
 │   │   │   └── UnitOfWork.py
 │   │   ├── redis
-│   │   │   ├── RedisClient.py
 │   │   │   └── RedisConnection.py
 │   │   ├── server
 │   │   └── SettingsLoader.py
@@ -91,8 +91,12 @@
 │   │   ├── adapter
 │   │   │   ├── http
 │   │   │   └── repository
+│   │   │       ├── DatabaseOtpCodeRepository.py
+│   │   │       ├── DatabaseSessionRepository.py
+│   │   │       ├── RedisOtpStorage.py
 │   │   │       └── RedisSessionRepository.py
 │   │   └── dependencies
+│   │       └── Dependencies.py
 │   ├── shared
 │   │   ├── ContactValidator.py
 │   │   ├── Exceptions.py
@@ -118,6 +122,7 @@
 │   │   │   │   └── TestPaymentDTO.py
 │   │   │   └── service
 │   │   │       ├── TestOtpService.py
+│   │   │       ├── TestSessionService.py
 │   │   │       └── TestUserRegistrationService.py
 │   │   └── conftest.py
 │   └── main.py
@@ -139,4 +144,4 @@
 ├── pyproject.toml
 └── pytest.ini
 
-45 directories, 95 files
+46 directories, 99 files

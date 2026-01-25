@@ -1,7 +1,5 @@
-# /home/k/pythonic/py3_13/microservices-app/authentication-services/app/domain/session/SessionDomain.py
-
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 from app.domain.authentication.Otp import OtpCode
 from app.domain.factory.object.ValueObject import (
@@ -13,18 +11,15 @@ from app.domain.authorization.Session import Session as AuthSession
 @dataclass
 class SessionDomain:
     id : UUID
-    identifier : str | None = None
-    ip_address : str | None = None
     created_at: datetime
     expired_at: datetime
-    Type : SessionType
+    session_type : SessionType
     status : SessionStatus
+    identifier : str | None = None
+    ip_address : str | None = None
     user_id : UUID | None = None
     payload : dict | None = None
 
-    def activate(self):
-        self.status = SessionStatus.ACTIVE
-    
     @classmethod
     def from_otp_created(
         cls,
@@ -37,16 +32,15 @@ class SessionDomain:
             identifier=identifier,
             ip_address=ip_address,
             created_at=otp_entity.created_at,
-            expires_at=otp_entity.expired_at,
-            type=SessionType.REQUEST,
+            expired_at=otp_entity.expired_at,
+            session_type=SessionType.REQUEST,
             status=SessionStatus.ACTIVE,
             user_id=otp_entity.user_id,
             payload={
                 "code_hash": otp_entity.code_hash,
-                "delivery_method": otp_entity.delivery_method,
+                "delivery_method": otp_entity.delivery_method.value,
                 "delivery_target": otp_entity.delivery_target,
-                "purpose": otp_entity.purpose,
-                "used_at": otp_entity.used_at,
+                "purpose": otp_entity.purpose.value,
                 "attempts": 0
             }
         )
@@ -64,7 +58,7 @@ class SessionDomain:
             created_at=auth_session.created_at,
             expired_at=auth_session.expires_at,
             status=SessionStatus.ACTIVE,
-            purpose=SessionType.AUTHENTICATED,
+            session_type=SessionType.AUTHENTICATED,
             user_id=auth_session.user_id,
             payload={
                 "refresh_token_hash": auth_session.refresh_token_hash,
@@ -73,3 +67,6 @@ class SessionDomain:
                 "roles": []
             }
         )
+    def is_expired(self) -> bool:
+        current_time = datetime.now(timezeone=UTC)
+        return current_time > self.expired_at

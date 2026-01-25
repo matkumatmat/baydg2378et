@@ -1,18 +1,15 @@
-# app/infrastructure/repository/RedisSessionRepository.py
-
 import json
 from uuid import UUID
 from datetime import datetime
 from typing import Optional
-
-from app.application.port.output.ISessionRepository import ISessionRepository
-from app.config.redis.RedisClient import RedisClient
+from app.application.user.session.ISessionRepository import ISessionRepository
+from app.config.redis.RedisConnection import RedisConnection
 from app.domain.session.SessionDomain import SessionDomain
 from app.domain.factory.object.ValueObject import SessionStatus, SessionType
 
 class RedisSessionRepository(ISessionRepository):
-    def __init__(self, redis_client: RedisClient):
-        self._redis = redis_client
+    def __init__(self, redis_conn: RedisConnection):
+        self._redis = redis_conn
 
     async def save(self, session: SessionDomain) -> None:
         data = {
@@ -22,36 +19,32 @@ class RedisSessionRepository(ISessionRepository):
             "user_id": str(session.user_id) if session.user_id else None,
             "created_at": session.created_at.isoformat(),
             "expired_at": session.expired_at.isoformat(),
+            "session_type": session.session_type.value,
             "status": session.status.value,
-            "purpose": session.purpose.value,
-            "payload": session.payload # Dict (flexible args/kwargs replacement)
+            "payload": json.dumps(session.payload) if session.payload else None
         }
 
-        now = datetime.now(session.created_at.tzinfo)
-        ttl = int((session.expired_at - now).total_seconds())
-
+        ttl = int((session.expired_at - datetime.utcnow()).total_seconds())
         if ttl > 0:
-            await self._redis.set(f"session:{session.id}", json.dumps(data), ex=ttl)
+            await self._redis.set(f"session:{session.id}", data, ex=ttl)
 
-async def find_by_id(self, session_id: UUID) -> Optional[SessionDomain]:
-        raw_data = await self._redis.get(f"session:{session_id}")
+    async def get_by_id(self, session_id: UUID) -> Optional[SessionDomain]:
+        data = await self._redis.get(f"session:{session_id}")
         
-        if not raw_data:
+        if not data:
             return None
-
-        data = json.loads(raw_data)
 
         return SessionDomain(
             id=UUID(data["id"]),
-            user_id=UUID(data["user_id"]) if data["user_id"] else None,
-            device_fingerprint=data["device_fingerprint"],
+            identifier=data["identifier"],
             ip_address=data["ip_address"],
+            user_id=UUID(data["user_id"]) if data["user_id"] else None,
             created_at=datetime.fromisoformat(data["created_at"]),
-            expires_at=datetime.fromisoformat(data["expires_at"]),
-            Type=SessionType(data["Type"]),
-            status=SessionStatus(data["status"]), 
-            payload=data["payload"]
+            expired_at=datetime.fromisoformat(data["expired_at"]),
+            session_type=SessionType(data["session_type"]),
+            status=SessionStatus(data["status"]),
+            payload=json.loads(data["payload"]) if data["payload"] else None
         )
 
-async def delete(self, session_id: UUID) -> None:
-    await self._redis.delete(f"session:{session_id}")
+    async def delete(self, session_id: UUID) -> None:
+        await self._redis.delete(f"session:{session_id}")

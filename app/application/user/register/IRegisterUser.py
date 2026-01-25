@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import OtpResponseDTO
+from typing import Tuple
 
 class IRegisterUser(ABC):
     @abstractmethod
@@ -9,7 +10,7 @@ class IRegisterUser(ABC):
         self,
         request: RegisterUserRequestDTO,
         correlation_id: UUID | None = None
-        ) -> UUID:
+    ) -> Tuple[UUID, UUID]:  # Return (user_id, session_id)
         pass
 
     @abstractmethod
@@ -17,7 +18,8 @@ class IRegisterUser(ABC):
         self,
         user_id: UUID,
         session_id: UUID,
-        otp_code: str
+        otp_code: str,
+        device_fingerprint: str | None = None
     ) -> None:
         pass
 
@@ -25,7 +27,8 @@ class IRegisterUser(ABC):
     async def resend_verification_otp(
         self,
         user_id: UUID,
-        via: str
-        ) -> OtpResponseDTO:
+        via: str,
+        device_fingerprint: str | None = None,
+        ip_address: str | None = None
+    ) -> OtpResponseDTO:
         pass
-    pass

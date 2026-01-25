@@ -31,7 +31,6 @@
             {"type":"file","name":"ISessionStorage.py"},
             {"type":"file","name":"SessionDTO.py"},
             {"type":"file","name":"SessionFactory.py"},
-            {"type":"file","name":"SessionInterface.py"},
             {"type":"file","name":"SessionService.py"}
           ]},
           {"type":"file","name":"AuthenticationDTO.py"}
@@ -42,13 +41,15 @@
           {"type":"file","name":"UuidGenerator.py"}
         ]}
       ]},
+      {"type":"directory","name":"background","contents":[
+        {"type":"file","name":"CleanUpService.py"}
+      ]},
       {"type":"directory","name":"config","contents":[
         {"type":"directory","name":"database","contents":[
           {"type":"file","name":"DatabaseConnection.py"},
           {"type":"file","name":"UnitOfWork.py"}
         ]},
         {"type":"directory","name":"redis","contents":[
-          {"type":"file","name":"RedisClient.py"},
           {"type":"file","name":"RedisConnection.py"}
         ]},
         {"type":"directory","name":"server"},
@@ -116,10 +117,15 @@
         {"type":"directory","name":"adapter","contents":[
           {"type":"directory","name":"http"},
           {"type":"directory","name":"repository","contents":[
+            {"type":"file","name":"DatabaseOtpCodeRepository.py"},
+            {"type":"file","name":"DatabaseSessionRepository.py"},
+            {"type":"file","name":"RedisOtpStorage.py"},
             {"type":"file","name":"RedisSessionRepository.py"}
           ]}
         ]},
-        {"type":"directory","name":"dependencies"}
+        {"type":"directory","name":"dependencies","contents":[
+          {"type":"file","name":"Dependencies.py"}
+        ]}
       ]},
       {"type":"directory","name":"shared","contents":[
         {"type":"file","name":"ContactValidator.py"},
@@ -150,6 +156,7 @@
           ]},
           {"type":"directory","name":"service","contents":[
             {"type":"file","name":"TestOtpService.py"},
+            {"type":"file","name":"TestSessionService.py"},
             {"type":"file","name":"TestUserRegistrationService.py"}
           ]}
         ]},
@@ -177,5 +184,5 @@
     {"type":"file","name":"pytest.ini"}
   ]}
 ,
-  {"type":"report","directories":45,"files":95}
+  {"type":"report","directories":46,"files":99}
 ]

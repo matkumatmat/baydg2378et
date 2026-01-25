@@ -3,7 +3,10 @@ from app.domain.factory.object.ValueObject import SessionType, SessionStatus, Au
 from app.application.utils.UuidGenerator import UuidGenerator
 from uuid import UUID
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
+
+# Pindahkan import ke sini
+from app.domain.session.SessionDomain import SessionDomain as SessionDomainClass
 
 class BaseDTO(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -37,8 +40,9 @@ class CreateUserSessionRequestDTO(CreateOtpSessionRequestDTO):
     metadata : dict[str, Any] | None = Field(default_factory=dict)
 
 class SessionResponseDTO(BaseDTO):
+    # Hapus pernyataan import di sini
+    # Dan jangan menempatkan SessionDomain sebagai atribut kelas tanpa anotasi
 
-    from app.domain.session.SessionDomain import SessionDomain
     session_id : UUID
     status : SessionStatus
     type : SessionType
@@ -48,12 +52,12 @@ class SessionResponseDTO(BaseDTO):
     @classmethod
     def from_domain(
         cls,
-        domain: "SessionDomain",
+        domain: SessionDomainClass,  # Gunakan SessionDomainClass yang diimport di atas
     ) -> "SessionResponseDTO":
         return cls(
             session_id=domain.id,
             status=domain.status,
-            type=domain.Type,
-            expires_at=domain.expires_at,
+            type=domain.session_type,  # Perhatikan: di domain mungkin session_type, bukan Type
+            expires_at=domain.expired_at,
             is_authenticated=domain.user_id is not None
         )

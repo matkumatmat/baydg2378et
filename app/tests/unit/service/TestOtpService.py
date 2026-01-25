@@ -1,204 +1,414 @@
 import pytest
-from unittest.mock import AsyncMock, Mock
-from datetime import datetime, timedelta, timezone # <--- WAJIB IMPORT TIMEZONE
+from unittest.mock import AsyncMock, Mock, MagicMock
+from uuid import uuid4, UUID
+from datetime import datetime, timezone, timedelta
 
-from uuid import uuid4
-
+from app.application.user.otp.OtpService import OtpService
 from app.application.user.otp.OtpDTO import (
-    SendOtpRequestDTO, 
-    ValidateOtpRequestDTO, 
-    ResendOtpRequestDTO
+    SendOtpRequestDTO,
+    ValidateOtpRequestDTO,
+    ResendOtpRequestDTO,
+    OtpResponseDTO,
+    OtpValidationResultDTO
 )
-from app.application.authorization.otp.OtpService import OtpService
-from app.application.port.output.IOtpStorage import IOtpStorage
-from app.application.port.output.IOtpCodeRepository import IOtpCodeRepository
-from app.application.utils.OtpCodeFactory import OtpCodeFactory
-from app.application.utils.OtpRateLimiter import OtpRateLimiter
-from app.domain.authentication.Otp import OtpCode, OtpPolicy
 from app.domain.factory.object.ValueObject import OtpDeliveryMethod, OtpPurpose, OtpOperation
+from app.domain.authentication.Otp import OtpCode, OtpPolicy
 
-@pytest.mark.asyncio
 class TestOtpService:
-    
     @pytest.fixture
     def mock_storage(self):
-        return AsyncMock(spec=IOtpStorage)
+        storage = AsyncMock()
+        # Setup proper return values
+        storage.increment_otp_retry.return_value = 1  # Return int, not AsyncMock
+        storage.validate_otp.return_value = True
+        storage.mark_otp_used.return_value = True
+        storage.delete_otp.return_value = True
+        storage.reset_otp.return_value = True
+        return storage
 
     @pytest.fixture
-    def mock_repo(self):
-        return AsyncMock(spec=IOtpCodeRepository)
+    def mock_repository(self):
+        return AsyncMock()
 
     @pytest.fixture
     def mock_factory(self):
-        factory = Mock(spec=OtpCodeFactory)
-        factory.otp_policy = Mock(spec=OtpPolicy)
-        factory.otp_policy.get_max_retries.return_value = 3
-        return factory
+        mock = Mock()
+        
+        # Mock OtpPolicy
+        mock_policy = Mock()
+        mock_policy.get_max_retries.return_value = 5
+        mock_policy.get_code_length.return_value = 6
+        mock_policy.get_expiry_timedelta.return_value = timedelta(minutes=5)
+        
+        # Mock factory create method
+        test_otp = OtpCode(
+            id=uuid4(),
+            user_id=None,
+            original_code="123456",
+            code_hash="hashed_123456",
+            delivery_target="test@example.com",
+            delivery_method=OtpDeliveryMethod.EMAIL,  # Use actual enum
+            purpose=OtpPurpose.REGISTRATION,  # Use actual enum
+            expired_at=datetime.now(timezone.utc) + timedelta(minutes=5),
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+            is_used=False,
+            used_at=None
+        )
+        
+        mock.create.return_value = (test_otp, "123456")
+        mock.otp_policy = mock_policy
+        return mock
 
     @pytest.fixture
     def mock_limiter(self):
-        limiter = AsyncMock(spec=OtpRateLimiter)
-        limiter.check_rate_limit.return_value = None 
-        return limiter
+        return AsyncMock()
 
     @pytest.fixture
-    def otp_service(self, mock_storage, mock_repo, mock_factory, mock_limiter):
-        return OtpService(mock_storage, mock_repo, mock_factory, mock_limiter)
+    def mock_datetime_utils(self):
+        mock = Mock()
+        mock.now_utc.return_value = datetime.now(timezone.utc)
+        return mock
 
-    # --- TEST 1: SEND OTP ---
-    async def test_send_otp_success(self, otp_service, mock_storage, mock_repo, mock_factory):
-        request_dto = SendOtpRequestDTO(
-            provider_type="email", provider_value="test@test.com", purpose="registration"
+    @pytest.fixture
+    def otp_service(self, mock_storage, mock_repository, mock_factory, mock_limiter, mock_datetime_utils):
+        return OtpService(
+            storage=mock_storage,
+            repository=mock_repository,
+            factory=mock_factory,
+            limiter=mock_limiter,
+            datetime_utils=mock_datetime_utils
+        )
+
+    @pytest.mark.asyncio
+    async def test_send_otp_success(self, otp_service, mock_storage, mock_limiter, mock_factory):
+        """Test successful OTP sending"""
+        # Arrange
+        request = SendOtpRequestDTO(
+            provider_type="email",  # lowercase value
+            provider_value="test@example.com",
+            purpose="registration",  # lowercase value
+            device_fingerprint="device123",
+            ip_address="192.168.1.1"
         )
         
-        mock_entity = Mock(spec=OtpCode)
-        mock_entity.id = uuid4()
-        # FIX: Pake timezone.utc biar "Aware" sama kayak DateTimeConverter
-        mock_entity.expired_at = datetime.now(timezone.utc) + timedelta(minutes=5)
-        mock_entity.delivery_method = OtpDeliveryMethod.EMAIL
-        
-        mock_factory.create.return_value = (mock_entity, "123456")
         mock_storage.store_otp.return_value = True
+        mock_limiter.check_rate_limit.return_value = None
+        
+        # Act
+        result = await otp_service.send_otp(request)
+        
+        # Assert
+        assert isinstance(result, OtpResponseDTO)
+        assert result.session_id is not None
+        assert result.provider_type == "email"  # enum value
+        assert result.retry_count == 0
+        
+        # Verify rate limit was checked
+        mock_limiter.check_rate_limit.assert_called_once()
+        
+        # Verify OTP was stored
+        mock_storage.store_otp.assert_called_once()
 
-        response = await otp_service.send_otp(request_dto)
-        assert response.session_id == mock_entity.id
-
-    # --- TEST 2: VALIDATE OTP ---
-    async def test_validate_otp_success(self, otp_service, mock_storage, mock_repo):
-        session_id = uuid4()
-        request_dto = ValidateOtpRequestDTO(
-            session_id=session_id, otp_code="123456", device_fingerprint="fp1"
+    @pytest.mark.asyncio
+    async def test_send_otp_rate_limit_exceeded(self, otp_service, mock_limiter):
+        """Test OTP sending when rate limit is exceeded"""
+        # Arrange
+        request = SendOtpRequestDTO(
+            provider_type="email",
+            provider_value="test@example.com",
+            purpose="registration",
+            device_fingerprint="device123"
         )
+        
+        # Mock rate limit exception
+        from app.domain.factory.exception.RateLimitExceptions import TooManyRequestsException
+        mock_limiter.check_rate_limit.side_effect = TooManyRequestsException(
+            retry_after=60,
+            limit_type="OTP send"
+        )
+        
+        # Act & Assert
+        with pytest.raises(TooManyRequestsException):
+            await otp_service.send_otp(request)
 
-        mock_storage.get_otp.return_value = {
-            "provider_value": "test@test.com",
-            "provider_type": "email",
-            "purpose": "registration"
+    @pytest.mark.asyncio
+    async def test_send_otp_storage_failure(self, otp_service, mock_storage, mock_limiter):
+        """Test OTP sending when storage fails"""
+        # Arrange
+        request = SendOtpRequestDTO(
+            provider_type="email",
+            provider_value="test@example.com",
+            purpose="registration"
+        )
+        
+        mock_storage.store_otp.return_value = False
+        mock_limiter.check_rate_limit.return_value = None
+        
+        # Act & Assert
+        with pytest.raises(RuntimeError, match="Failed to store OTP in cache"):
+            await otp_service.send_otp(request)
+
+    @pytest.mark.asyncio
+    async def test_validate_otp_success(self, otp_service, mock_storage, mock_limiter):
+        """Test successful OTP validation"""
+        # Arrange
+        session_id = uuid4()
+        request = ValidateOtpRequestDTO(
+            session_id=session_id,
+            otp_code="123456",  # 6 chars, within limit
+            device_fingerprint="device123"
+        )
+        
+        mock_storage_data = {
+            "otp_code": "123456",
+            "provider_type": "email",  # lowercase value
+            "provider_value": "test@example.com",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "retry_count": 0,
+            "is_used": False
         }
+        
+        mock_storage.get_otp.return_value = mock_storage_data
         mock_storage.validate_otp.return_value = True
         
-        mock_entity = Mock(spec=OtpCode)
-        mock_repo.find_by_id.return_value = mock_entity
-
-        # ACT
-        result = await otp_service.validate_otp(request_dto)
-
-        # ASSERT
+        # Act
+        result = await otp_service.validate_otp(request)
+        
+        # Assert
+        assert isinstance(result, OtpValidationResultDTO)
         assert result.is_valid is True
-        assert result.user_data["provider_value"] == "test@test.com"
+        assert result.session_id == session_id
+        assert result.user_data is not None
+        
+        # Verify OTP was marked as used
         mock_storage.mark_otp_used.assert_called_once_with(session_id)
-        mock_entity.mark_used.assert_called_once() 
 
-    async def test_validate_otp_invalid_code(self, otp_service, mock_storage):
+    @pytest.mark.asyncio
+    async def test_validate_otp_invalid_code(self, otp_service, mock_storage, mock_limiter, mock_factory):
+        """Test OTP validation with invalid code"""
+        # Arrange
         session_id = uuid4()
-        request_dto = ValidateOtpRequestDTO(session_id=session_id, otp_code="000000")
-
-        mock_storage.get_otp.return_value = {"provider_value": "test"}
-        mock_storage.validate_otp.return_value = False
-        mock_storage.increment_otp_retry.return_value = 1
-
-        result = await otp_service.validate_otp(request_dto)
-
-        assert result.is_valid is False
-        assert "invalid otp code" in result.error_message
-        mock_storage.mark_otp_used.assert_not_called() 
-
-    # --- TEST 3: RESEND OTP ---
-    async def test_resend_otp_success(self, otp_service, mock_storage, mock_factory, mock_repo):
-        session_id = uuid4()
-        request_dto = ResendOtpRequestDTO(session_id=session_id)
-
-        mock_storage.get_otp.return_value = {
-            "provider_value": "test@test.com",
+        request = ValidateOtpRequestDTO(
+            session_id=session_id,
+            otp_code="000000",  # Different from stored
+            device_fingerprint="device123"
+        )
+        
+        mock_storage_data = {
+            "otp_code": "123456",  # Stored OTP
             "provider_type": "email",
-            "purpose": "registration"
+            "provider_value": "test@example.com",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "retry_count": 0,
+            "is_used": False
         }
-
-        mock_new_entity = Mock(spec=OtpCode)
-        # FIX: Pake timezone.utc disini juga
-        mock_new_entity.expired_at = datetime.now(timezone.utc) + timedelta(minutes=5)
-        mock_new_entity.delivery_method = OtpDeliveryMethod.EMAIL
-        mock_new_entity.code_hash = "new_hash"
         
-        mock_factory.create.return_value = (mock_new_entity, "654321")
-
-        existing_entity = Mock(spec=OtpCode)
-        mock_repo.find_by_id.return_value = existing_entity
-
-        # ACT
-        response = await otp_service.resend_otp(request_dto)
-
-        # ASSERT
-        assert response.session_id == session_id
+        mock_storage.get_otp.return_value = mock_storage_data
+        mock_storage.validate_otp.return_value = False  # Code doesn't match
         
-        call_args = mock_storage.store_otp.call_args.kwargs
-        assert call_args["session_id"] == session_id
-        assert call_args["otp_code"] == "654321" 
+        # Act
+        result = await otp_service.validate_otp(request)
         
-        assert existing_entity.code_hash == "new_hash"
-        mock_repo.save.assert_called_with(existing_entity)
-
-# ... test yang udah ada ...
-
-    # --- TEST 4: VALIDATE OTP - MAX RETRY EXCEEDED (Biar Merah Baris 94-99 Jadi Ijo) ---
-    async def test_validate_otp_max_retry_exceeded(self, otp_service, mock_storage):
-        session_id = uuid4()
-        request_dto = ValidateOtpRequestDTO(session_id=session_id, otp_code="000000")
-
-        mock_storage.get_otp.return_value = {"provider_value": "test"}
-        mock_storage.validate_otp.return_value = False # Kode Salah
-        
-        # PENTING: Mock seolah-olah ini percobaan ke-3 (Limit Max)
-        mock_storage.increment_otp_retry.return_value = 3 
-
-        result = await otp_service.validate_otp(request_dto)
-
-        # Assert: Harus error max retry & Session dihapus
+        # Assert
         assert result.is_valid is False
-        assert "max retry exceeded" in result.error_message
+        assert "Invalid OTP code" in result.error_message
+        assert result.session_id == session_id
+        
+        # Verify retry was incremented
+        mock_storage.increment_otp_retry.assert_called_once_with(session_id)
+
+    @pytest.mark.asyncio
+    async def test_validate_otp_max_retries_exceeded(self, otp_service, mock_storage, mock_limiter, mock_factory):
+        """Test OTP validation when max retries exceeded"""
+        # Arrange
+        session_id = uuid4()
+        request = ValidateOtpRequestDTO(
+            session_id=session_id,
+            otp_code="000000",
+            device_fingerprint="device123"
+        )
+        
+        mock_storage_data = {
+            "otp_code": "123456",
+            "provider_type": "email",
+            "provider_value": "test@example.com",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "retry_count": 4,  # Already at 4 retries
+            "is_used": False
+        }
+        
+        mock_storage.get_otp.return_value = mock_storage_data
+        mock_storage.validate_otp.return_value = False
+        mock_storage.increment_otp_retry.return_value = 5  # Now at 5, exceeds max
+        
+        # Act
+        result = await otp_service.validate_otp(request)
+        
+        # Assert
+        assert result.is_valid is False
+        assert "Maximum retry attempts exceeded" in result.error_message
+        
+        # Verify OTP was deleted
         mock_storage.delete_otp.assert_called_once_with(session_id)
 
-    # --- TEST 5: VALIDATE OTP - DB ERROR SILENT FAIL (Biar Merah Baris 111-112 Jadi Ijo) ---
-    async def test_validate_otp_success_but_db_fails(self, otp_service, mock_storage, mock_repo):
+    @pytest.mark.asyncio
+    async def test_validate_otp_session_not_found(self, otp_service, mock_storage, mock_limiter):
+        """Test OTP validation when session not found"""
+        # Arrange
         session_id = uuid4()
-        request_dto = ValidateOtpRequestDTO(
-            session_id=session_id, otp_code="123456"
+        request = ValidateOtpRequestDTO(
+            session_id=session_id,
+            otp_code="123456"
+        )
+        
+        mock_storage.get_otp.return_value = None
+        
+        # Act
+        result = await otp_service.validate_otp(request)
+        
+        # Assert
+        assert result.is_valid is False
+        assert "OTP session not found" in result.error_message
+
+    @pytest.mark.asyncio
+    async def test_validate_otp_already_used(self, otp_service, mock_storage, mock_limiter, mock_factory):
+        """Test OTP validation when OTP was already used"""
+        # Arrange
+        session_id = uuid4()
+        request = ValidateOtpRequestDTO(
+            session_id=session_id,
+            otp_code="123456"
+        )
+        
+        mock_storage_data = {
+            "otp_code": "123456",
+            "provider_type": "email",
+            "provider_value": "test@example.com",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "retry_count": 0,
+            "is_used": True  # Already used
+        }
+        
+        mock_storage.get_otp.return_value = mock_storage_data
+        mock_storage.validate_otp.return_value = False  # Will return False because already used
+        
+        # Act
+        result = await otp_service.validate_otp(request)
+        
+        # Assert
+        assert result.is_valid is False
+        assert "Invalid OTP code" in result.error_message
+
+    @pytest.mark.asyncio
+    async def test_resend_otp_success(self, otp_service, mock_storage, mock_limiter, mock_factory):
+        """Test successful OTP resend"""
+        # Arrange
+        session_id = uuid4()
+# Dalam test method test_send_otp_success():
+        request = ResendOtpRequestDTO(
+            provider_type="email",  # lowercase
+            provider_value="test@example.com",
+            purpose="registration",  # lowercase  
+            device_fingerprint="device123",
+            ip_address="192.168.1.1"
         )
 
-        mock_storage.get_otp.return_value = {"provider_value": "test"}
-        mock_storage.validate_otp.return_value = True # Validasi Sukses
+        # Mock storage data:
+        mock_storage_data = {
+            "otp_code": "123456",
+            "provider_type": "email",  # lowercase
+            "provider_value": "test@example.com",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "retry_count": 0,
+            "is_used": False
+        }
         
-        # Mock DB Entity ketemu
-        mock_entity = Mock(spec=OtpCode)
-        mock_repo.find_by_id.return_value = mock_entity
+        mock_storage.get_otp.return_value = mock_storage_data
         
-        # PENTING: Bikin repository.save MELEDAK (Raise Exception)
-        mock_repo.save.side_effect = Exception("DB Connection Died")
+        # Create new OTP for resend
+        new_otp = OtpCode(
+            id=session_id,  # Same session ID
+            user_id=None,
+            original_code="654321",
+            code_hash="hashed_654321",
+            delivery_target="test@example.com",
+            delivery_method=OtpDeliveryMethod.EMAIL,
+            purpose=OtpPurpose.REGISTRATION,
+            expired_at=datetime.now(timezone.utc) + timedelta(minutes=5),
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+            is_used=False,
+            used_at=None
+        )
+        
+        mock_factory.create.return_value = (new_otp, "654321")
+        
+        # Act
+        result = await otp_service.resend_otp(request)
+        
+        # Assert
+        assert isinstance(result, OtpResponseDTO)
+        assert result.session_id == session_id
+        assert result.retry_count == 0
+        
+        # Verify OTP was reset in storage
+        mock_storage.reset_otp.assert_called_once()
 
-        # ACT
-        result = await otp_service.validate_otp(request_dto)
-
-        # ASSERT
-        # User harus tetep dapet valid=True (karena logic-nya di try-except pass)
-        assert result.is_valid is True
-        
-        # Pastikan mark_used di Redis kepanggil (Validasi jalan)
-        mock_storage.mark_otp_used.assert_called_once()
-        
-        # Pastikan save dipanggil (dan meledak di dalem, tapi ketangkep except)
-        mock_repo.save.assert_called_once()
-
-# --- TEST TAMBAHAN: SESSION NOT FOUND (Biar Merah Jadi Ijo) ---
-    async def test_validate_otp_session_not_found(self, otp_service, mock_storage):
+    @pytest.mark.asyncio
+    async def test_resend_otp_session_expired(self, otp_service, mock_storage, mock_limiter):
+        """Test OTP resend when session expired"""
+        # Arrange
         session_id = uuid4()
-        request_dto = ValidateOtpRequestDTO(session_id=session_id, otp_code="123456")
-
-        # Mock Redis balikin None (artinya session expired/gak ada)
+        request = ResendOtpRequestDTO(
+            session_id=session_id,
+            device_fingerprint="device123",
+            ip_address="192.168.1.1"
+        )
+        
         mock_storage.get_otp.return_value = None
+        
+        # Act & Assert
+        with pytest.raises(ValueError, match="Session expired"):
+            await otp_service.resend_otp(request)
 
-        # ACT
-        result = await otp_service.validate_otp(request_dto)
+    @pytest.mark.asyncio
+    async def test_check_rate_limit(self, otp_service, mock_limiter):
+        """Test rate limit checking"""
+        # Arrange
+        device_fingerprint = "device123"
+        
+        # Act
+        result = await otp_service.check_rate_limit(device_fingerprint)
+        
+        # Assert
+        assert result is True
+        mock_limiter.check_rate_limit.assert_called_once_with(
+            identifier=device_fingerprint,
+            operation=OtpOperation.SEND
+        )
 
-        # ASSERT
-        assert result.is_valid is False
-        assert "not found" in result.error_message        
+    @pytest.mark.asyncio
+    async def test_cleanup_expired_otps(self, otp_service):
+        """Test cleanup expired OTPs"""
+        # Act
+        result = await otp_service.cleanup_expired_otps()
+        
+        # Assert
+        assert result == 0
+
+    @pytest.mark.asyncio
+    async def test_send_otp_invalid_provider_type(self, otp_service, mock_limiter):
+        """Test OTP sending with invalid provider type"""
+        # Arrange
+        request = SendOtpRequestDTO(
+            provider_type="invalid_type",
+            provider_value="test@example.com",
+            purpose="registration"
+        )
+        
+        mock_limiter.check_rate_limit.return_value = None
+        
+        # Act & Assert
+        with pytest.raises(ValueError, match="Invalid provider type"):
+            await otp_service.send_otp(request)
