@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import ValidateOtpRequestDTO
-from app.infrastructure.dependencies import Dependencies
+from app.infrastructure.dependencies import Dependencies, get_global_deps
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -10,7 +10,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 async def register_user(
     request: RegisterUserRequestDTO,
     background_tasks: BackgroundTasks,
-    deps: Dependencies = Depends()
+    deps: Dependencies = Depends(get_global_deps)
 ):
     """
     Register new user and send OTP verification
@@ -47,7 +47,7 @@ async def verify_registration(
     session_id: UUID,
     otp_code: str,
     device_fingerprint: str = None,
-    deps: Dependencies = Depends()
+    deps: Dependencies = Depends(get_global_deps)
 ):
     """
     Verify registration with OTP
@@ -79,7 +79,7 @@ async def resend_verification(
     via: str,  # "email" or "phone"
     device_fingerprint: str = None,
     ip_address: str = None,
-    deps: Dependencies = Depends()
+    deps: Dependencies = Depends(get_global_deps)
 ):
     """
     Resend verification OTP
