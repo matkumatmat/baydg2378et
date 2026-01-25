@@ -1,5 +1,5 @@
 from uuid import UUID
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.application.utils.Cryptography import ISalter
 from app.application.utils.DateTime import DateTimeProtocol
@@ -15,14 +15,15 @@ from app.application.user.otp.OtpDTO import SendOtpRequestDTO, ValidateOtpReques
 from app.application.user.session.SessionDTO import CreateOtpSessionRequestDTO
 
 from app.domain.authentication.User import User
-from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType
+from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType, SessionStatus
+from app.domain.session.SessionDomain import SessionDomain
 from app.config.database.UnitOfWork import IUnitOfWork
 
 class UserRegistrationService(IRegisterUser):
     def __init__(
         self,
         user_repository: IUserRepository,
-        session_repository: ISessionRepository,  # NEW: untuk menyimpan session
+        session_repository: ISessionRepository,
         otp_service: IOtpManagement,
         password_hasher: ISalter,
         uuid_generator: UuidGeneratorProtocol,
@@ -30,7 +31,7 @@ class UserRegistrationService(IRegisterUser):
         uow: IUnitOfWork,
     ):
         self._user_repository = user_repository
-        self._session_repository = session_repository  # NEW
+        self._session_repository = session_repository
         self._otp_service = otp_service
         self._password_hasher = password_hasher
         self._uuid_generator = uuid_generator
@@ -92,22 +93,46 @@ class UserRegistrationService(IRegisterUser):
             if not provider_value:
                 raise ValueError("Either email or phone must be provided for OTP verification")
 
-            # Send OTP for verification
+            # 1. Create Session first (Requirement: Session before OTP)
+            session_id = self._uuid_generator.generate()
+            session_expires_at = self._datetime_utils.add_timedelta(now, timedelta(minutes=10))
+
+            session_domain = SessionDomain(
+                id=session_id,
+                created_at=now,
+                expired_at=session_expires_at,
+                session_type=SessionType.REQUEST,
+                status=SessionStatus.ACTIVE,
+                identifier=request.device_fingerprint or "unknown",
+                ip_address=request.ip_address,
+                user_id=new_user_id,
+                payload={
+                    "provider_type": provider_type,
+                    "provider_value": provider_value,
+                    "purpose": OtpPurpose.REGISTRATION.value
+                }
+            )
+
+            # Save Session to Redis & DB (via SessionLookupService which implements ISessionRepository)
+            await self._session_repository.save(session_domain)
+
+            # 2. Send OTP (linked to Session)
             otp_request = SendOtpRequestDTO(
                 provider_type=provider_type,
                 provider_value=provider_value,
-                purpose=OtpPurpose.REGISTRATION.value,  # Perhatikan: .value untuk enum
+                purpose=OtpPurpose.REGISTRATION.value,
                 device_fingerprint=request.device_fingerprint,
                 ip_address=request.ip_address,
-                user_agent=None,  # Bisa ditambahkan dari request jika ada
-                user_id=new_user_id  # NEW: Link OTP ke user
+                user_agent=None,
+                user_id=new_user_id,
+                session_id=session_id # Pass the existing session_id
             )
 
-            otp_response = await self._otp_service.send_otp(otp_request)
+            await self._otp_service.send_otp(otp_request)
             
             await self._uow.commit()
             
-            return new_user_id, otp_response.session_id
+            return new_user_id, session_id
 
     async def verify_registration(
         self,
@@ -145,6 +170,12 @@ class UserRegistrationService(IRegisterUser):
             else:
                 await self._user_repository.save(user)
 
+            # Optionally update session status?
+            # session = await self._session_repository.get_by_id(session_id)
+            # if session:
+            #    session.status = SessionStatus.REVOKED # or EXPIRED?
+            #    await self._session_repository.save(session)
+
             await self._uow.commit()
 
     async def resend_verification_otp(
@@ -172,7 +203,44 @@ class UserRegistrationService(IRegisterUser):
             if not provider_value:
                 raise ValueError(f"User does not have {provider_type} registered")
 
-            # Resend OTP
+            # For resend, we need to know the session_id?
+            # The interface only takes user_id.
+            # We should probably look up active session for this user?
+            # But here we generate a NEW session or reuse?
+            # "For resend, it will can be called on http or just on function classes."
+            # Usually resend needs session_id.
+            # If function signature doesn't provide session_id, we might need to find it.
+            # But the current signature is:
+            # resend_verification_otp(self, user_id, via, ...)
+
+            # Since I updated ISessionRepository, I could use `find_active_by_user` IF I hadn't removed it.
+            # I removed it because DatabaseSessionRepository didn't implement it.
+
+            # So I will generate a NEW session and OTP.
+
+            session_id = self._uuid_generator.generate()
+            now = self._datetime_utils.now_utc()
+            session_expires_at = self._datetime_utils.add_timedelta(now, timedelta(minutes=10))
+
+            session_domain = SessionDomain(
+                id=session_id,
+                created_at=now,
+                expired_at=session_expires_at,
+                session_type=SessionType.REQUEST,
+                status=SessionStatus.ACTIVE,
+                identifier=device_fingerprint or "unknown",
+                ip_address=ip_address,
+                user_id=user_id,
+                payload={
+                    "provider_type": provider_type,
+                    "provider_value": provider_value,
+                    "purpose": OtpPurpose.REGISTRATION.value,
+                    "is_resend": True
+                }
+            )
+            await self._session_repository.save(session_domain)
+
+            # Resend OTP (Use SendOtp logic because we have new session)
             otp_request = SendOtpRequestDTO(
                 provider_type=provider_type,
                 provider_value=provider_value,
@@ -180,7 +248,8 @@ class UserRegistrationService(IRegisterUser):
                 device_fingerprint=device_fingerprint or "resend_action",
                 ip_address=ip_address or "0.0.0.0",
                 user_agent=None,
-                user_id=user_id
+                user_id=user_id,
+                session_id=session_id
             )
 
             return await self._otp_service.send_otp(otp_request)

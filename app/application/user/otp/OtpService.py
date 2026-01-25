@@ -15,6 +15,8 @@ from app.application.user.otp.OtpCodeFactory import OtpCodeFactory
 from app.application.user.otp.OtpRateLimiter import OtpRateLimiter
 from app.domain.factory.object.ValueObject import OtpDeliveryMethod, OtpPurpose, OtpOperation
 from app.application.utils.DateTime import DateTimeProtocol
+from app.application.user.notification.INotificationService import INotificationService
+from app.application.user.notification.NotificationDTO import SendOtpEmailRequestDTO, SendOtpSmsRequestDTO
 
 class OtpService(IOtpManagement):
     def __init__(
@@ -23,13 +25,15 @@ class OtpService(IOtpManagement):
         repository: IOtpCodeRepository,
         factory: OtpCodeFactory,
         limiter: OtpRateLimiter,
-        datetime_utils: DateTimeProtocol
+        datetime_utils: DateTimeProtocol,
+        notification_service: INotificationService
     ):
         self._storage = storage
         self._repository = repository
         self._factory = factory
         self._limiter = limiter
         self._datetime = datetime_utils
+        self._notification = notification_service
 
     async def send_otp(self, request: SendOtpRequestDTO) -> OtpResponseDTO:
         # Rate limiting
@@ -49,13 +53,17 @@ class OtpService(IOtpManagement):
         # Generate OTP
         current_time = self._datetime.now_utc()
         otp_entity, raw_code = self._factory.create(
-            user_id=None,
+            user_id=request.user_id,
             delivery_target=request.provider_value,
             delivery_method=delivery_method,
             purpose=purpose,
             current_time=current_time
         )
         
+        # If session_id is provided, use it
+        if request.session_id:
+            otp_entity.id = request.session_id
+
         # Store in Redis (cache)
         ttl_seconds = int((otp_entity.expired_at - current_time).total_seconds())
         saved = await self._storage.store_otp(
@@ -73,6 +81,28 @@ class OtpService(IOtpManagement):
         # Save to database (persistent, optional)
         with suppress(Exception):
             await self._repository.save(otp_entity)
+
+        # Send Notification
+        expiry_minutes = int(ttl_seconds / 60)
+        if delivery_method == OtpDeliveryMethod.EMAIL:
+            await self._notification.send_otp_email(
+                SendOtpEmailRequestDTO(
+                    recipient=request.provider_value,
+                    otp_code=raw_code,
+                    purpose=purpose.value,
+                    expires_in_minutes=expiry_minutes if expiry_minutes > 0 else 1
+                )
+            )
+        elif delivery_method == OtpDeliveryMethod.SMS:
+            await self._notification.send_otp_sms(
+                SendOtpSmsRequestDTO(
+                    recipient=request.provider_value,
+                    otp_code=raw_code,
+                    purpose=purpose.value,
+                    expires_in_minutes=expiry_minutes if expiry_minutes > 0 else 1
+                )
+            )
+        # Add WhatsApp support if needed
         
         return OtpResponseDTO(
             session_id=otp_entity.id,
@@ -197,6 +227,27 @@ class OtpService(IOtpManagement):
             else:
                 await self._repository.save(otp_entity)
         
+        # Send Notification
+        expiry_minutes = int(ttl_seconds / 60)
+        if delivery_method == OtpDeliveryMethod.EMAIL:
+            await self._notification.send_otp_email(
+                SendOtpEmailRequestDTO(
+                    recipient=stored_data.get("provider_value"),
+                    otp_code=raw_code,
+                    purpose=purpose.value,
+                    expires_in_minutes=expiry_minutes if expiry_minutes > 0 else 1
+                )
+            )
+        elif delivery_method == OtpDeliveryMethod.SMS:
+            await self._notification.send_otp_sms(
+                SendOtpSmsRequestDTO(
+                    recipient=stored_data.get("provider_value"),
+                    otp_code=raw_code,
+                    purpose=purpose.value,
+                    expires_in_minutes=expiry_minutes if expiry_minutes > 0 else 1
+                )
+            )
+
         return OtpResponseDTO(
             session_id=request.session_id,
             provider_type=otp_entity.delivery_method.value,

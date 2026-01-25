@@ -35,6 +35,8 @@ class SendOtpRequestDTO(BaseDTO):
     device_fingerprint: str | None = None
     ip_address: str | None = None
     user_agent: str | None = None
+    user_id: UUID | None = None
+    session_id: UUID | None = None
 
 
 class ResendOtpRequestDTO(BaseDTO):

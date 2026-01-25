@@ -21,9 +21,8 @@ from app.application.user.session.SessionLookupService import SessionLookupServi
 from app.infrastructure.adapter.repository.DatabaseUserRepository import DatabaseUserRepository
 from app.application.user.register.UserRegistrationService import UserRegistrationService
 
-# Notification Dependencies (optional)
-from app.infrastructure.notification.EmailNotificationService import EmailNotificationService
-from app.infrastructure.notification.SmsNotificationService import SmsNotificationService
+# Notification Dependencies
+from app.infrastructure.notification.LoggingNotificationService import LoggingNotificationService
 
 class Dependencies:
     def __init__(self, settings):
@@ -106,8 +105,7 @@ class Dependencies:
         )
         
         # Notification services
-        email_notifier = EmailNotificationService(self.settings.email)
-        sms_notifier = SmsNotificationService(self.settings.sms)
+        notification_service = LoggingNotificationService()
         
         # Create OTP Service
         from app.application.user.otp.OtpService import OtpService
@@ -117,8 +115,7 @@ class Dependencies:
             factory=otp_factory,
             limiter=otp_limiter,
             datetime_utils=datetime_utils,
-            email_notifier=email_notifier,
-            sms_notifier=sms_notifier
+            notification_service=notification_service
         )
     
     async def _create_session_lookup_service(self, db_session):
