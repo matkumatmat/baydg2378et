@@ -37,8 +37,6 @@ class RegisterUserRequestDTO(BaseDTO):
     region: CountryAlpha2 | None = None
     company: str | None = None
     password: SecretStr = Field(..., min_length=8)
-    otp_code: str | None = None
-    provider_code: str | None = None
     device_fingerprint: str | None = None
     ip_address: str | None = None
 
@@ -66,4 +64,3 @@ class AuthenticationResponseDTO(BaseDTO):
 class RevokeUserSessionRequestDTO(BaseDTO):
     user_id: UUID
     session_id: UUID | None = None
-
