@@ -44,14 +44,15 @@ class AsyncPostgresConnection(DatabaseConnection):
         if self._session_factory is None:
             raise RuntimeError("Database connection not initialized. Call initialize() first.")
 
+        # SQLAlchemy's async session context manager handles cleanup (close) automatically.
+        # We only need to handle rollback on exception.
         async with self._session_factory() as session:
             try:
                 yield session
             except Exception:
                 await session.rollback()
                 raise
-            # finally:
-            #     await session.close()
+            # No need for finally: await session.close() as context manager does it.
 
     async def close(self) -> None:
         if self._engine:

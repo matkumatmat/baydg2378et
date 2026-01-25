@@ -74,4 +74,4 @@ logs/
 md/structure.md
 
 # Alembic
-alembic/versions/*.py
+alembic/versions/*.pyc
