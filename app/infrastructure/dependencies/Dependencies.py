@@ -90,7 +90,10 @@ class Dependencies:
     
     async def _create_otp_service(self, db_session) -> OtpService:
         """Helper to create OTP service"""
-        redis_storage = RedisOtpStorage(self.redis_connection)
+        # Get actual redis client
+        redis_client = await self.redis_connection.get_client()
+        redis_storage = RedisOtpStorage(redis_client)
+
         otp_repository = DatabaseOtpCodeRepository(db_session)
         salter = Salter(self.settings.crypto.password_salt.get_secret_value())
         uuid_generator = UuidGenerator()
@@ -106,7 +109,6 @@ class Dependencies:
             otp_policy=otp_policy
         )
         
-        redis_client = await self.redis_connection.get_client()
         otp_limiter = OtpRateLimiter(
             redis_client=redis_client,
             max_requests=3,
@@ -127,8 +129,10 @@ class Dependencies:
     
     async def _create_session_lookup_service(self, db_session):
         """Helper to create Session Lookup Service"""
-        redis_client = await self.redis_connection.get_client() # Get the actual client
-        redis_session_repo = RedisSessionRepository(redis_client) # Pass client
+        # Get actual redis client
+        redis_client = await self.redis_connection.get_client()
+        redis_session_repo = RedisSessionRepository(redis_client)
+
         db_session_repo = DatabaseSessionRepository(db_session)
         datetime_utils = DateTimeConverter()
         
