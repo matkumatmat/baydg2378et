@@ -4,42 +4,29 @@ from sqlalchemy import select
 from app.application.utils.DateTime import DateTimeConverter
 from app.domain.session.SessionDomain import SessionDomain
 from app.application.user.session.ISessionRepository import ISessionRepository
+from app.domain.factory.object.ValueObject import SessionType, SessionStatus
+from app.infrastructure.orm.models.SessionModel import SessionModel
 
 class DatabaseSessionRepository(ISessionRepository):
-    def __init__(
-        self,
-        db_session : AsyncSession
-    ):
+    def __init__(self, db_session: AsyncSession):
         self._db_session = db_session
 
-    async def save(
-        self,
-        Session_domain: SessionDomain
-        ) -> None:
-    from app.infrastructure.orm.models.SessionModel import SessionModel
+    async def save(self, session_domain: SessionDomain) -> None:
+        model = SessionModel(
+            id=session_domain.id,
+            identifier=session_domain.identifier,
+            ip_address=session_domain.ip_address,
+            created_at=session_domain.created_at,
+            expired_at=session_domain.expired_at,
+            session_type=session_domain.session_type.value,
+            status=session_domain.status.value,
+            user_id=session_domain.user_id,
+            payload=session_domain.payload
+        )
+        self._db_session.add(model)
 
-    session_model = SessionModel(
-        id=Session_domain.id,
-        identifier=Session_domain.identifier,
-        ip_address=Session_domain.ip_address,
-        created_at=Session_domain.created_at,
-        expired_at=Session_domain.expired_at,
-        session_type=Session_domain.session_type.value,
-        status=Session_domain.status.value,
-        user_id=Session_domain.user_id,
-        payload=Session_domain.payload
-    )
-    self._db_session.add(session_model)
-    await self._db_session.commit()
-
-    async def get_by_id(
-        self,
-        session_id: UUID
-    ) -> SessionDomain | None:
-        from app.infrastructure.orm.models.SessionModel import SessionModel
-        stmt - select(
-            SessionModel
-        ).where(
+    async def get_by_id(self, session_id: UUID) -> SessionDomain | None:
+        stmt = select(SessionModel).where(
             SessionModel.id == session_id,
             SessionModel._deleted_at.is_(None)
         )
@@ -54,17 +41,13 @@ class DatabaseSessionRepository(ISessionRepository):
             ip_address=model.ip_address,
             created_at=model.created_at,
             expired_at=model.expired_at,
-            session_type=model.session_type,
-            status=model.status,
+            session_type=SessionType(model.session_type),
+            status=SessionStatus(model.status),
             user_id=model.user_id,
             payload=model.payload
         )
     
-    async def delete(
-        self,
-        session_id: UUID
-    ) -> None:
-        from app.infrastructure.orm.models.SessionModel import SessionModel
+    async def delete(self, session_id: UUID) -> None:
         stmt = select(SessionModel).where(
             SessionModel.id == session_id,
             SessionModel._deleted_at.is_(None)
@@ -74,6 +57,3 @@ class DatabaseSessionRepository(ISessionRepository):
 
         if model:
             model._deleted_at = DateTimeConverter.now_utc()
-            self._db_session.add(model)
-            await self._db_session.commit()
-    

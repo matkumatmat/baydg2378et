@@ -136,3 +136,15 @@ class Dependencies:
             await self.db_connection.close()
         if self.redis_connection:
             await self.redis_connection.close()
+
+# Global dependencies instance
+_global_deps: Dependencies | None = None
+
+async def get_global_deps() -> Dependencies:
+    global _global_deps
+    if _global_deps is None:
+        from app.config.SettingsLoader import SettingsLoader
+        settings = SettingsLoader.load()
+        _global_deps = Dependencies(settings)
+        await _global_deps.initialize()
+    return _global_deps
