@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, BackgroundTasks
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import ValidateOtpRequestDTO
 from app.infrastructure.dependencies import Dependencies, get_global_deps
+
+app = FastAPI(title="Authentication Service")
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -111,3 +113,5 @@ async def send_welcome_notification(user_id: UUID, email: str = None, phone: str
     """
     # Implementasi send email/SMS welcome
     pass
+
+app.include_router(router)
