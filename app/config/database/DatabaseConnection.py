@@ -50,8 +50,8 @@ class AsyncPostgresConnection(DatabaseConnection):
             except Exception:
                 await session.rollback()
                 raise
-            finally:
-                await session.close()
+            # finally:
+            #     await session.close()
 
     async def close(self) -> None:
         if self._engine:

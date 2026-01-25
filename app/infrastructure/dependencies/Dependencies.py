@@ -47,7 +47,7 @@ class Dependencies:
         """Factory method for User Registration Service"""
         async for session in self.db_connection.get_session():
             user_repository = DatabaseUserRepository(session)
-            password_hasher = Salter()
+            password_hasher = Salter(self.settings.crypto.password_salt.get_secret_value())
             uuid_generator = UuidGenerator()
             datetime_utils = DateTimeConverter()
             otp_service = await self._create_otp_service(session)
@@ -73,7 +73,7 @@ class Dependencies:
             
             uuid_generator = UuidGenerator()
             token_service = TokenService(self.settings.jwt, uuid_generator)
-            password_hasher = Salter()
+            password_hasher = Salter(self.settings.crypto.password_salt.get_secret_value())
             datetime_utils = DateTimeConverter()
             uow = SQLAlchemyUnitOfWork(session)
             
@@ -92,7 +92,7 @@ class Dependencies:
         """Helper to create OTP service"""
         redis_storage = RedisOtpStorage(self.redis_connection)
         otp_repository = DatabaseOtpCodeRepository(db_session)
-        salter = Salter()
+        salter = Salter(self.settings.crypto.password_salt.get_secret_value())
         uuid_generator = UuidGenerator()
         datetime_utils = DateTimeConverter()
         
@@ -127,7 +127,8 @@ class Dependencies:
     
     async def _create_session_lookup_service(self, db_session):
         """Helper to create Session Lookup Service"""
-        redis_session_repo = RedisSessionRepository(self.redis_connection)
+        redis_client = await self.redis_connection.get_client() # Get the actual client
+        redis_session_repo = RedisSessionRepository(redis_client) # Pass client
         db_session_repo = DatabaseSessionRepository(db_session)
         datetime_utils = DateTimeConverter()
         
