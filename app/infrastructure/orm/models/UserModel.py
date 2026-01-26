@@ -9,8 +9,8 @@ class UserModel(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     username: Mapped[str | None] = mapped_column(String, nullable=True)
-    email: Mapped[str | None] = mapped_column(String, nullable=True, unique=True)
-    phone: Mapped[str | None] = mapped_column(String, nullable=True, unique=True)
+    email: Mapped[str | None] = mapped_column(String, nullable=True, unique=True, index=True)
+    phone: Mapped[str | None] = mapped_column(String, nullable=True, unique=True, index=True)
     region: Mapped[str | None] = mapped_column(String, nullable=True)
     company: Mapped[str | None] = mapped_column(String, nullable=True)
     password: Mapped[str] = mapped_column(String, nullable=False)
