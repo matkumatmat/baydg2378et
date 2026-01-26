@@ -1,7 +1,10 @@
 from uuid import UUID
+import structlog
 from app.application.user.session.ISessionRepository import ISessionRepository
 from app.domain.session.SessionDomain import SessionDomain
 from app.application.utils.DateTime import DateTimeProtocol
+
+logger = structlog.get_logger()
 
 class SessionLookupService(ISessionRepository):
     def __init__(
@@ -23,8 +26,13 @@ class SessionLookupService(ISessionRepository):
         # Try Database
         session = await self._db.get_by_id(session_id)
         if session:
-            # Optionally populate Redis?
-            # For now, just return
+            # Populate Redis (Cache-Aside)
+            try:
+                await self._redis.save(session)
+            except Exception as e:
+                # Log error but don't fail the request as per requirements
+                logger.error("Failed to populate Redis cache", session_id=str(session_id), error=str(e))
+
             return session
 
         return None

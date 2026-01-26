@@ -73,6 +73,33 @@ class TestSessionLookupService:
         mock_redis.get_by_id.assert_called_once_with(session_id)
         mock_db.get_by_id.assert_called_once_with(session_id)
 
+        # Verify cache population (Cache-Aside)
+        mock_redis.save.assert_called_once_with(expected_session)
+
+    @pytest.mark.asyncio
+    async def test_find_by_id_redis_population_error(self, lookup_service, mock_redis, mock_db):
+        """Test that Redis save failure during population is handled gracefully"""
+        # Arrange
+        session_id = uuid4()
+        expected_session = SessionDomain(
+            id=session_id,
+            created_at=datetime.now(UTC),
+            expired_at=datetime.now(UTC),
+            session_type=SessionType.REQUEST,
+            status=SessionStatus.ACTIVE
+        )
+        mock_redis.get_by_id.return_value = None
+        mock_db.get_by_id.return_value = expected_session
+        mock_redis.save.side_effect = Exception("Redis error")
+
+        # Act
+        result = await lookup_service.get_by_id(session_id)
+
+        # Assert
+        assert result == expected_session
+        mock_redis.save.assert_called_once_with(expected_session)
+        # Should not raise exception
+
     @pytest.mark.asyncio
     async def test_find_by_id_miss_both(self, lookup_service, mock_redis, mock_db):
         """Test finding session by ID when missing in both"""
@@ -88,6 +115,7 @@ class TestSessionLookupService:
         assert result is None
         mock_redis.get_by_id.assert_called_once()
         mock_db.get_by_id.assert_called_once()
+        mock_redis.save.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_save_writes_to_both(self, lookup_service, mock_redis, mock_db):
