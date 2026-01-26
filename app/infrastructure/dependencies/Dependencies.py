@@ -117,6 +117,10 @@ class Dependencies:
             service = await self._create_otp_service(session)
             try:
                 yield service
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
             finally:
                 # Session closed by generator in DatabaseConnection
                 pass
