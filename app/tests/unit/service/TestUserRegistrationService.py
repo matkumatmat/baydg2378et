@@ -60,9 +60,10 @@ class TestUserRegistrationService:
         )
 
         bg_tasks = MockBackgroundTasks()
+        deps = MagicMock() # Mock Dependencies
 
         # Act
-        user_id, result_session_id = await service.execute(request, bg_tasks)
+        user_id, result_session_id = await service.execute(request, bg_tasks, deps)
 
         # Assert
         assert user_id is not None
@@ -89,10 +90,11 @@ class TestUserRegistrationService:
             password="password123"
         )
         bg_tasks = MockBackgroundTasks()
+        deps = MagicMock()
 
         # Act & Assert
         with pytest.raises(ValueError, match="Email already registered"):
-            await service.execute(request, bg_tasks)
+            await service.execute(request, bg_tasks, deps)
 
     @pytest.mark.asyncio
     async def test_verify_registration_success(self, service, mock_deps):

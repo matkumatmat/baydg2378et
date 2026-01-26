@@ -9,6 +9,7 @@ from app.application.utils.UuidGenerator import UuidGeneratorProtocol
 
 from app.application.user.register.IRegisterUser import IRegisterUser
 from app.application.user.otp.IOtpManagement import IOtpManagement
+from app.application.user.otp.OtpBackgroundService import send_otp_background_task
 from app.application.user.session.ISessionRepository import ISessionRepository
 from app.application.user.repository.IUserRepository import IUserRepository
 
@@ -18,8 +19,12 @@ from app.application.user.session.SessionDTO import CreateOtpSessionRequestDTO
 
 from app.domain.authentication.User import User
 from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType, SessionStatus
+from typing import TYPE_CHECKING
 from app.domain.session.SessionDomain import SessionDomain
 from app.config.database.UnitOfWork import IUnitOfWork
+
+if TYPE_CHECKING:
+    from app.infrastructure.dependencies import Dependencies
 
 class UserRegistrationService(IRegisterUser):
     def __init__(
@@ -44,6 +49,7 @@ class UserRegistrationService(IRegisterUser):
         self,
         request: RegisterUserRequestDTO,
         background_tasks: BackgroundTasks,
+        deps: "Dependencies",
         correlation_id: UUID | None = None
     ) -> tuple[UUID, UUID]:  # RETURN: (user_id, session_id)
         # Validate unique constraints
@@ -135,7 +141,8 @@ class UserRegistrationService(IRegisterUser):
             await self._uow.commit()
 
         # 3. Send OTP (Outside transaction via Background Tasks)
-        background_tasks.add_task(self._otp_service.send_otp, otp_request)
+        # We pass 'deps' so the background task can create its own DB session
+        background_tasks.add_task(send_otp_background_task, deps, otp_request)
             
         return new_user_id, session_id
 

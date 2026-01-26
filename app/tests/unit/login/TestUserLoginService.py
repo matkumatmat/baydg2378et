@@ -60,9 +60,10 @@ async def test_initiate_login_success():
     dt_utils.add_timedelta.side_effect = lambda dt, td: dt + td
 
     bg_tasks = MockBackgroundTasks()
+    deps = MagicMock() # Mock Dependencies
 
     # Act
-    response = await service.initiate_login(request, bg_tasks)
+    response = await service.initiate_login(request, bg_tasks, deps)
 
     # Assert
     assert isinstance(response, LoginResponseDTO)
@@ -127,12 +128,6 @@ async def test_verify_login_success():
     )
     session_repo.get_by_id.return_value = session_domain
 
-    # Fix: Make token generation synchronous mocks if needed,
-    # but based on error, `TokenService.generate_*` might be async or returning coroutines in the mock?
-    # The `TokenService` code I read earlier was synchronous.
-    # However, `AsyncMock` by default makes everything async. `token_service` is an `AsyncMock`.
-    # We should use `MagicMock` if the service methods are synchronous, or configure AsyncMock correctly.
-    # TokenService methods are sync in the implementation I saw.
     token_service = MagicMock()
     token_service.generate_access_token.return_value = "access_token"
     token_service.generate_refresh_token.return_value = "refresh_token"
