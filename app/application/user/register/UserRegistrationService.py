@@ -1,6 +1,7 @@
 import asyncio
 from uuid import UUID
 from datetime import datetime, timedelta
+from fastapi import BackgroundTasks
 
 from app.application.utils.Cryptography import ISalter
 from app.application.utils.DateTime import DateTimeProtocol
@@ -42,6 +43,7 @@ class UserRegistrationService(IRegisterUser):
     async def execute(
         self,
         request: RegisterUserRequestDTO,
+        background_tasks: BackgroundTasks,
         correlation_id: UUID | None = None
     ) -> tuple[UUID, UUID]:  # RETURN: (user_id, session_id)
         # Validate unique constraints
@@ -132,8 +134,8 @@ class UserRegistrationService(IRegisterUser):
 
             await self._uow.commit()
 
-        # 3. Send OTP (Outside transaction to prevent blocking)
-        await self._otp_service.send_otp(otp_request)
+        # 3. Send OTP (Outside transaction via Background Tasks)
+        background_tasks.add_task(self._otp_service.send_otp, otp_request)
             
         return new_user_id, session_id
 

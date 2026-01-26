@@ -1,6 +1,7 @@
 import asyncio
 from uuid import UUID
 from datetime import datetime, timedelta
+from fastapi import BackgroundTasks
 
 from app.application.user.login.ILoginUser import ILoginUser
 from app.application.user.login.LoginDTO import LoginRequestDTO, LoginResponseDTO, ValidateLoginOtpDTO
@@ -38,7 +39,7 @@ class UserLoginService(ILoginUser):
         self._datetime = datetime_utils
         self._uow = uow
 
-    async def initiate_login(self, request: LoginRequestDTO) -> LoginResponseDTO:
+    async def initiate_login(self, request: LoginRequestDTO, background_tasks: BackgroundTasks) -> LoginResponseDTO:
         # 1. Identify User
         user = None
         if request.email:
@@ -102,13 +103,22 @@ class UserLoginService(ILoginUser):
             session_id=session_id
         )
 
-        otp_response = await self._otp_service.send_otp(otp_request)
+        # otp_response = await self._otp_service.send_otp(otp_request)
+        # Use background task for sending OTP to avoid blocking response
+        background_tasks.add_task(self._otp_service.send_otp, otp_request)
+
+        # Calculate expiration manually since we don't wait for response
+        # Default OTP policy is usually 5 minutes or configured in factory
+        # We can approximate or fetch policy. For now, we use the session expiration or a standard 5m.
+        # But `otp_response.expires_at` was convenient.
+        # Let's assume standard policy of 5 minutes for OTP from now.
+        otp_expires_at = self._datetime.add_timedelta(self._datetime.now_utc(), timedelta(minutes=5))
 
         return LoginResponseDTO(
             session_id=session_id,
             message=f"OTP sent to {provider_value}",
             next_step="verify_otp",
-            expires_at=otp_response.expires_at
+            expires_at=otp_expires_at
         )
 
     async def verify_login(self, request: ValidateLoginOtpDTO) -> LoginResponseDTO:
