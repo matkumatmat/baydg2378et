@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 from datetime import datetime, timedelta
 
@@ -54,7 +55,11 @@ class UserLoginService(ILoginUser):
         # Requirement: "send credential + otp created on redis"
         # If password is provided, we check it.
         if request.password:
-            is_valid = self._hasher.verify_password(request.password, user.password)
+            is_valid = await asyncio.to_thread(
+                self._hasher.verify_password,
+                request.password,
+                user.password
+            )
             if not is_valid:
                 raise ValueError("Invalid credentials")
 

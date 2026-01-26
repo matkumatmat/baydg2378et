@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 from datetime import datetime, timedelta
 
@@ -55,7 +56,8 @@ class UserRegistrationService(IRegisterUser):
                 raise ValueError("Phone already registered")
 
         # Hash password
-        hashed_password = self._password_hasher.hash_password(
+        hashed_password = await asyncio.to_thread(
+            self._password_hasher.hash_password,
             request.password.get_secret_value()
         )
 
