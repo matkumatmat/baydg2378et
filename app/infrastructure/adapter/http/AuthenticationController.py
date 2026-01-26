@@ -1,10 +1,11 @@
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request, status
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.login.LoginDTO import LoginRequestDTO, ValidateLoginOtpDTO
 from app.infrastructure.dependencies import Dependencies, get_global_deps
 from app.application.utils.NetworkUtils import NetworkUtils
+from app.infrastructure.adapter.http.dependencies.AuthDependency import get_current_user_token_payload
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 logger = structlog.get_logger()
@@ -191,4 +192,29 @@ async def verify_login(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception("Login verify failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/logout")
+async def logout(
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    """
+    Logout user by revoking the current session.
+    Requires Authentication header.
+    """
+    try:
+        session_id = UUID(current_user_payload.get("sid"))
+        user_id = UUID(current_user_payload.get("sub"))
+
+        session_service = await deps.get_user_session_management_service()
+        await session_service.revoke_session(session_id, user_id)
+
+        return {"message": "Logged out successfully"}
+
+    except ValueError as e:
+        logger.warning("Logout validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Logout failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
