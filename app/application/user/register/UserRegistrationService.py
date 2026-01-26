@@ -118,7 +118,7 @@ class UserRegistrationService(IRegisterUser):
             # Save Session to Redis & DB (via SessionLookupService which implements ISessionRepository)
             await self._session_repository.save(session_domain)
 
-            # 2. Send OTP (linked to Session)
+            # 2. Prepare OTP Request (linked to Session)
             otp_request = SendOtpRequestDTO(
                 provider_type=provider_type,
                 provider_value=provider_value,
@@ -130,11 +130,12 @@ class UserRegistrationService(IRegisterUser):
                 session_id=session_id # Pass the existing session_id
             )
 
-            await self._otp_service.send_otp(otp_request)
-            
             await self._uow.commit()
+
+        # 3. Send OTP (Outside transaction to prevent blocking)
+        await self._otp_service.send_otp(otp_request)
             
-            return new_user_id, session_id
+        return new_user_id, session_id
 
     async def verify_registration(
         self,

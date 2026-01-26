@@ -14,7 +14,7 @@ class SessionModel(Base):
     expired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     session_type: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
-    user_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    user_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
     payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     _deleted_at: Mapped[datetime | None] = mapped_column("deleted_at", DateTime(timezone=True), nullable=True)
