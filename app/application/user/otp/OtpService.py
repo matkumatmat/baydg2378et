@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import suppress
 from datetime import datetime
 from uuid import UUID
@@ -52,7 +53,8 @@ class OtpService(IOtpManagement):
         
         # Generate OTP
         current_time = self._datetime.now_utc()
-        otp_entity, raw_code = self._factory.create(
+        otp_entity, raw_code = await asyncio.to_thread(
+            self._factory.create,
             user_id=request.user_id,
             delivery_target=request.provider_value,
             delivery_method=delivery_method,
@@ -196,7 +198,8 @@ class OtpService(IOtpManagement):
             raise ValueError("Corrupted session data")
         
         # Create new OTP with same session ID
-        otp_entity, raw_code = self._factory.create(
+        otp_entity, raw_code = await asyncio.to_thread(
+            self._factory.create,
             user_id=None,
             delivery_target=stored_data.get("provider_value"),
             delivery_method=delivery_method,
