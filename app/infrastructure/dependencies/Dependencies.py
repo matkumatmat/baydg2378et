@@ -16,6 +16,7 @@ from app.application.user.otp.OtpService import OtpService
 from app.infrastructure.adapter.repository.RedisSessionRepository import RedisSessionRepository
 from app.infrastructure.adapter.repository.DatabaseSessionRepository import DatabaseSessionRepository
 from app.application.user.session.SessionLookupService import SessionLookupService
+from app.application.user.session_management.UserSessionManagementService import UserSessionManagementService
 
 # User Dependencies
 from app.infrastructure.adapter.repository.DatabaseUserRepository import DatabaseUserRepository
@@ -43,6 +44,22 @@ class Dependencies:
         self.redis_connection = RedisConnection(self.settings.redis)
         await self.redis_connection.initialize()
     
+    def get_token_service_sync(self) -> TokenService:
+        """Lightweight sync factory for TokenService (no DB needed)"""
+        uuid_generator = UuidGenerator()
+        return TokenService(self.settings.jwt, uuid_generator)
+
+    async def get_user_session_management_service(self) -> UserSessionManagementService:
+        """Factory method for User Session Management Service"""
+        async for session in self.db_connection.get_session():
+            session_lookup_service = await self._create_session_lookup_service(session)
+            uow = SQLAlchemyUnitOfWork(session)
+
+            return UserSessionManagementService(
+                session_repository=session_lookup_service,
+                uow=uow
+            )
+
     async def get_user_registration_service(self) -> UserRegistrationService:
         """Factory method for User Registration Service"""
         async for session in self.db_connection.get_session():
