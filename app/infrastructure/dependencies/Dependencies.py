@@ -27,6 +27,8 @@ from app.application.user.login.UserLoginService import UserLoginService
 from app.application.authentication.token.TokenService import TokenService
 
 # Notification Dependencies
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
 from app.infrastructure.notification.LoggingNotificationService import LoggingNotificationService
 
 class Dependencies:
@@ -104,6 +106,20 @@ class Dependencies:
                 datetime_utils=datetime_utils,
                 uow=uow
             )
+
+    @asynccontextmanager
+    async def get_otp_service_scope(self) -> AsyncGenerator[OtpService, None]:
+        """
+        Provides an OtpService with its own isolated database session.
+        Useful for background tasks where the request session is closed.
+        """
+        async for session in self.db_connection.get_session():
+            service = await self._create_otp_service(session)
+            try:
+                yield service
+            finally:
+                # Session closed by generator in DatabaseConnection
+                pass
     
     async def _create_otp_service(self, db_session) -> OtpService:
         """Helper to create OTP service"""

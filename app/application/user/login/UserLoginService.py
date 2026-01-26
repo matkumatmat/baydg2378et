@@ -8,11 +8,16 @@ from app.application.user.login.LoginDTO import LoginRequestDTO, LoginResponseDT
 from app.application.user.repository.IUserRepository import IUserRepository
 from app.application.user.session.ISessionRepository import ISessionRepository
 from app.application.user.otp.IOtpManagement import IOtpManagement
+from app.application.user.otp.OtpBackgroundService import send_otp_background_task
 from app.application.authentication.token.ITokenService import ITokenService
 from app.application.utils.Cryptography import ISalter
 from app.application.utils.DateTime import DateTimeProtocol
+from typing import TYPE_CHECKING
 from app.application.utils.UuidGenerator import UuidGeneratorProtocol
 from app.config.database.UnitOfWork import IUnitOfWork
+
+if TYPE_CHECKING:
+    from app.infrastructure.dependencies import Dependencies
 
 from app.domain.session.SessionDomain import SessionDomain
 from app.domain.factory.object.ValueObject import SessionType, SessionStatus, OtpPurpose
@@ -39,7 +44,7 @@ class UserLoginService(ILoginUser):
         self._datetime = datetime_utils
         self._uow = uow
 
-    async def initiate_login(self, request: LoginRequestDTO, background_tasks: BackgroundTasks) -> LoginResponseDTO:
+    async def initiate_login(self, request: LoginRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies") -> LoginResponseDTO:
         # 1. Identify User
         user = None
         if request.email:
@@ -105,7 +110,7 @@ class UserLoginService(ILoginUser):
 
         # otp_response = await self._otp_service.send_otp(otp_request)
         # Use background task for sending OTP to avoid blocking response
-        background_tasks.add_task(self._otp_service.send_otp, otp_request)
+        background_tasks.add_task(send_otp_background_task, deps, otp_request)
 
         # Calculate expiration manually since we don't wait for response
         # Default OTP policy is usually 5 minutes or configured in factory

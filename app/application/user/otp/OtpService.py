@@ -158,6 +158,12 @@ class OtpService(IOtpManagement):
         
         # Mark OTP as used
         await self._storage.mark_otp_used(request.session_id)
+
+        # Reset Rate Limit for Validation on Success
+        # This allows the user (same IP) to proceed to next steps (e.g. Login after Register)
+        # without being blocked by the counter accumulated during this step.
+        with suppress(Exception):
+            await self._limiter.reset_rate_limit(identifier, OtpOperation.VALIDATE)
         
         # Update database (optional)
         with suppress(Exception):

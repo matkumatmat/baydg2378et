@@ -38,7 +38,8 @@ async def register_user(
              request = request.model_copy(update={"ip_address": client_ip})
 
         # Execute registration (OTP sending is now delegated to background_tasks passed to execute)
-        user_id, session_id = await registration_service.execute(request, background_tasks)
+        # We pass 'deps' so the service can pass it to the background task
+        user_id, session_id = await registration_service.execute(request, background_tasks, deps)
 
         # Background task untuk send welcome email, dll
         background_tasks.add_task(
@@ -148,7 +149,7 @@ async def login(
         client_ip = NetworkUtils.get_client_ip(http_request)
         request = request.model_copy(update={"ip_address": client_ip})
 
-        response = await login_service.initiate_login(request, background_tasks)
+        response = await login_service.initiate_login(request, background_tasks, deps)
 
         return {
             "session_id": str(response.session_id),
