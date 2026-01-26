@@ -37,8 +37,8 @@ async def register_user(
              # Since Pydantic models are frozen by default if configured so, we might need `model_copy`
              request = request.model_copy(update={"ip_address": client_ip})
 
-        # Execute registration
-        user_id, session_id = await registration_service.execute(request)
+        # Execute registration (OTP sending is now delegated to background_tasks passed to execute)
+        user_id, session_id = await registration_service.execute(request, background_tasks)
 
         # Background task untuk send welcome email, dll
         background_tasks.add_task(
@@ -135,6 +135,7 @@ async def resend_verification(
 @router.post("/login")
 async def login(
     request: LoginRequestDTO,
+    background_tasks: BackgroundTasks,
     http_request: Request,
     deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
@@ -147,7 +148,7 @@ async def login(
         client_ip = NetworkUtils.get_client_ip(http_request)
         request = request.model_copy(update={"ip_address": client_ip})
 
-        response = await login_service.initiate_login(request)
+        response = await login_service.initiate_login(request, background_tasks)
 
         return {
             "session_id": str(response.session_id),
