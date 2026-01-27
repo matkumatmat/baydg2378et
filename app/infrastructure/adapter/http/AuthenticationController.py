@@ -3,6 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request,
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.login.LoginDTO import LoginRequestDTO, ValidateLoginOtpDTO
+from app.application.user.forget_password.ForgetPasswordDTO import (
+    ForgetPasswordRequestDTO,
+    VerifyForgetPasswordOtpDTO,
+    ResetPasswordRequestDTO
+)
 from app.infrastructure.dependencies import Dependencies, get_global_deps
 from app.application.utils.NetworkUtils import NetworkUtils
 from app.infrastructure.adapter.http.dependencies.AuthDependency import get_current_user_token_payload
@@ -219,4 +224,89 @@ async def logout(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception("Logout failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.post("/forget-password")
+async def forget_password(
+    request: ForgetPasswordRequestDTO,
+    background_tasks: BackgroundTasks,
+    http_request: Request,
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    """
+    Initiate forget password flow.
+    """
+    try:
+        service = await deps.get_user_forget_password_service()
+
+        client_ip = NetworkUtils.get_client_ip(http_request)
+        request = request.model_copy(update={"ip_address": client_ip})
+
+        user_id, session_id = await service.initiate_forget_password(request, background_tasks, deps)
+
+        return {
+            "message": "Password reset OTP sent.",
+            "session_id": str(session_id),
+            "user_id": str(user_id), # Optional: usually mostly for debugging or if FE needs it
+            "next_step": "verify_otp"
+        }
+    except ValueError as e:
+        logger.warning("Forget password validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Forget password failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.post("/forget-password/verify")
+async def verify_forget_password_otp(
+    request: VerifyForgetPasswordOtpDTO,
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    """
+    Verify OTP for forget password.
+    """
+    try:
+        service = await deps.get_user_forget_password_service()
+        await service.verify_otp(request)
+
+        return {
+            "message": "OTP verified successfully.",
+            "next_step": "reset_password"
+        }
+    except ValueError as e:
+        logger.warning("Forget password verify validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Forget password verify failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.post("/reset-password")
+async def reset_password(
+    request: ResetPasswordRequestDTO,
+    http_request: Request,
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    """
+    Reset password after verification.
+    """
+    try:
+        service = await deps.get_user_forget_password_service()
+
+        client_ip = NetworkUtils.get_client_ip(http_request)
+        request = request.model_copy(update={"ip_address": client_ip})
+
+        await service.reset_password(request)
+
+        return {
+            "message": "Password reset successfully. Please login with your new password.",
+            "next_step": "login"
+        }
+    except ValueError as e:
+        logger.warning("Reset password validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Reset password failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
