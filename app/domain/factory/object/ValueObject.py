@@ -62,6 +62,8 @@ class OtpPurpose(str, Enum):
     LOGIN = "login"
     PASSWORD_RESET = "password_reset"
     VERIFICATION = "verification"
+    EMAIL_UPDATE = "email_update"
+    PHONE_UPDATE = "phone_update"
 
 
 class DatabaseOperation(str, Enum):
@@ -105,3 +107,8 @@ class OtpOperation(str, Enum):
     SEND = "send_otp"
     RESEND = "resend_otp"
     VALIDATE = "validate_otp"
+
+
+class UserRole(str, Enum):
+    USER = "USER"
+    ADMIN = "ADMIN"

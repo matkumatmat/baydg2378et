@@ -19,6 +19,11 @@ class SessionDomain:
     ip_address : str | None = None
     user_id : UUID | None = None
     payload : dict | None = None
+    user_agent : str | None = None
+    last_activity_at : datetime | None = None
+    device_fingerprint : str | None = None
+    location_data : dict | None = None
+    revoked_at : datetime | None = None
 
     @classmethod
     def from_otp_created(

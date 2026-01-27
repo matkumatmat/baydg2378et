@@ -206,10 +206,6 @@ async def logout(
     current_user_payload: dict = Depends(get_current_user_token_payload),
     deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
-    """
-    Logout user by revoking the current session.
-    Requires Authentication header.
-    """
     try:
         session_id = UUID(current_user_payload.get("sid"))
         user_id = UUID(current_user_payload.get("sub"))
@@ -224,6 +220,153 @@ async def logout(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception("Logout failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.get("/sessions")
+async def list_user_sessions(
+    active_only: bool = True,
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    try:
+        user_id = UUID(current_user_payload.get("sub"))
+        current_session_id = UUID(current_user_payload.get("sid"))
+
+        session_service = await deps.get_user_session_management_service()
+        sessions = await session_service.get_user_sessions(user_id, active_only)
+
+        for session in sessions:
+            if session.session_id == current_session_id:
+                session = session.model_copy(update={"is_current": True})
+
+        return {
+            "sessions": [s.model_dump(mode="json") for s in sessions],
+            "count": len(sessions)
+        }
+
+    except ValueError as e:
+        logger.warning("List sessions validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("List sessions failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.get("/sessions/{session_id}")
+async def get_session_detail(
+    session_id: UUID,
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    try:
+        user_id = UUID(current_user_payload.get("sub"))
+
+        session_service = await deps.get_user_session_management_service()
+        session_detail = await session_service.get_session_detail(session_id, user_id)
+
+        return session_detail.model_dump(mode="json")
+
+    except ValueError as e:
+        logger.warning("Get session detail validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Get session detail failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.delete("/sessions/{session_id}")
+async def revoke_specific_session(
+    session_id: UUID,
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    try:
+        user_id = UUID(current_user_payload.get("sub"))
+
+        session_service = await deps.get_user_session_management_service()
+        await session_service.revoke_session(session_id, user_id)
+
+        return {"message": "Session revoked successfully"}
+
+    except ValueError as e:
+        logger.warning("Revoke session validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Revoke session failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.post("/sessions/revoke-all-others")
+async def revoke_all_other_sessions(
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    try:
+        user_id = UUID(current_user_payload.get("sub"))
+        current_session_id = UUID(current_user_payload.get("sid"))
+
+        session_service = await deps.get_user_session_management_service()
+        count = await session_service.revoke_all_except_current(user_id, current_session_id)
+
+        return {
+            "revoked_count": count,
+            "message": f"Successfully revoked {count} session(s)"
+        }
+
+    except ValueError as e:
+        logger.warning("Revoke all sessions validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Revoke all sessions failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.get("/sessions/history")
+async def get_session_history(
+    limit: int = 50,
+    offset: int = 0,
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    try:
+        user_id = UUID(current_user_payload.get("sub"))
+
+        session_service = await deps.get_user_session_management_service()
+        history = await session_service.get_session_history(user_id, limit, offset)
+
+        return {
+            "sessions": [s.model_dump(mode="json") for s in history],
+            "limit": limit,
+            "offset": offset
+        }
+
+    except ValueError as e:
+        logger.warning("Get session history validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Get session history failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.get("/sessions/analytics")
+async def get_session_analytics(
+    current_user_payload: dict = Depends(get_current_user_token_payload),
+    deps: Dependencies = Depends(get_global_deps)
+) -> dict:
+    try:
+        user_id = UUID(current_user_payload.get("sub"))
+
+        session_service = await deps.get_user_session_management_service()
+        analytics = await session_service.get_session_analytics(user_id)
+
+        return analytics.model_dump(mode="json")
+
+    except ValueError as e:
+        logger.warning("Get session analytics validation error", error=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Get session analytics failed", error=str(e))
         raise HTTPException(status_code=500, detail="Internal server error")
 
 

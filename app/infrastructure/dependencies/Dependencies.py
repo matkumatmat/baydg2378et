@@ -32,6 +32,9 @@ from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 from app.infrastructure.notification.LoggingNotificationService import LoggingNotificationService
 
+# Profile Dependencies
+from app.application.user.profile.UserProfileService import UserProfileService
+
 class Dependencies:
     def __init__(self, settings):
         self.settings = settings
@@ -124,6 +127,28 @@ class Dependencies:
                 user_repository=user_repository,
                 session_repository=session_lookup_service,
                 otp_service=otp_service,
+                password_hasher=password_hasher,
+                uuid_generator=uuid_generator,
+                datetime_utils=datetime_utils,
+                uow=uow
+            )
+
+    async def get_user_profile_service(self) -> UserProfileService:
+        async for session in self.db_connection.get_session():
+            user_repository = DatabaseUserRepository(session)
+            otp_service = await self._create_otp_service(session)
+            session_lookup_service = await self._create_session_lookup_service(session)
+            session_management_service = await self.get_user_session_management_service()
+            password_hasher = Salter(self.settings.crypto.password_salt.get_secret_value())
+            uuid_generator = UuidGenerator()
+            datetime_utils = DateTimeConverter()
+            uow = SQLAlchemyUnitOfWork(session)
+
+            return UserProfileService(
+                user_repository=user_repository,
+                otp_service=otp_service,
+                session_repository=session_lookup_service,
+                session_management_service=session_management_service,
                 password_hasher=password_hasher,
                 uuid_generator=uuid_generator,
                 datetime_utils=datetime_utils,

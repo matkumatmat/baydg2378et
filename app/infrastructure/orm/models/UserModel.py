@@ -14,6 +14,7 @@ class UserModel(Base):
     region: Mapped[str | None] = mapped_column(String, nullable=True)
     company: Mapped[str | None] = mapped_column(String, nullable=True)
     password: Mapped[str] = mapped_column(String, nullable=False)
+    role: Mapped[str] = mapped_column(String, nullable=False, default="USER", server_default="USER")
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=False)
     actived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
