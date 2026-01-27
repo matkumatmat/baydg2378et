@@ -1,10 +1,31 @@
 [
   {"type":"directory","name":".","contents":[
+    {"type":"directory","name":"alembic","contents":[
+      {"type":"directory","name":"versions","contents":[
+        {"type":"file","name":"8b4b74f747af_initial_migration_create_all_tables.py"}
+      ]},
+      {"type":"file","name":"README"},
+      {"type":"file","name":"env.py"},
+      {"type":"file","name":"script.py.mako"}
+    ]},
     {"type":"directory","name":"app","contents":[
       {"type":"directory","name":"application","contents":[
+        {"type":"directory","name":"authentication","contents":[
+          {"type":"directory","name":"token","contents":[
+            {"type":"file","name":"ITokenService.py"},
+            {"type":"file","name":"TokenService.py"},
+            {"type":"file","name":"__init__.py"}
+          ]},
+          {"type":"file","name":"__init__.py"}
+        ]},
         {"type":"directory","name":"service"},
         {"type":"directory","name":"user","contents":[
-          {"type":"directory","name":"login"},
+          {"type":"directory","name":"login","contents":[
+            {"type":"file","name":"ILoginUser.py"},
+            {"type":"file","name":"LoginDTO.py"},
+            {"type":"file","name":"UserLoginService.py"},
+            {"type":"file","name":"__init__.py"}
+          ]},
           {"type":"directory","name":"notification","contents":[
             {"type":"file","name":"INotificationService.py"},
             {"type":"file","name":"NotificationDTO.py"}
@@ -13,6 +34,7 @@
             {"type":"file","name":"IOtpCodeRepository.py"},
             {"type":"file","name":"IOtpManagement.py"},
             {"type":"file","name":"IOtpStorage.py"},
+            {"type":"file","name":"OtpBackgroundService.py"},
             {"type":"file","name":"OtpCodeFactory.py"},
             {"type":"file","name":"OtpDTO.py"},
             {"type":"file","name":"OtpRateLimiter.py"},
@@ -31,13 +53,20 @@
             {"type":"file","name":"ISessionStorage.py"},
             {"type":"file","name":"SessionDTO.py"},
             {"type":"file","name":"SessionFactory.py"},
+            {"type":"file","name":"SessionLookupService.py"},
             {"type":"file","name":"SessionService.py"}
+          ]},
+          {"type":"directory","name":"session_management","contents":[
+            {"type":"file","name":"IUserSessionManagement.py"},
+            {"type":"file","name":"UserSessionManagementService.py"},
+            {"type":"file","name":"__init__.py"}
           ]},
           {"type":"file","name":"AuthenticationDTO.py"}
         ]},
         {"type":"directory","name":"utils","contents":[
           {"type":"file","name":"Cryptography.py"},
           {"type":"file","name":"DateTime.py"},
+          {"type":"file","name":"NetworkUtils.py"},
           {"type":"file","name":"UuidGenerator.py"}
         ]}
       ]},
@@ -115,16 +144,37 @@
       ]},
       {"type":"directory","name":"infrastructure","contents":[
         {"type":"directory","name":"adapter","contents":[
-          {"type":"directory","name":"http"},
+          {"type":"directory","name":"http","contents":[
+            {"type":"directory","name":"dependencies","contents":[
+              {"type":"file","name":"AuthDependency.py"},
+              {"type":"file","name":"__init__.py"}
+            ]},
+            {"type":"file","name":"AuthenticationController.py"}
+          ]},
           {"type":"directory","name":"repository","contents":[
             {"type":"file","name":"DatabaseOtpCodeRepository.py"},
             {"type":"file","name":"DatabaseSessionRepository.py"},
+            {"type":"file","name":"DatabaseUserRepository.py"},
             {"type":"file","name":"RedisOtpStorage.py"},
             {"type":"file","name":"RedisSessionRepository.py"}
           ]}
         ]},
         {"type":"directory","name":"dependencies","contents":[
-          {"type":"file","name":"Dependencies.py"}
+          {"type":"file","name":"Dependencies.py"},
+          {"type":"file","name":"__init__.py"}
+        ]},
+        {"type":"directory","name":"notification","contents":[
+          {"type":"file","name":"LoggingNotificationService.py"},
+          {"type":"file","name":"RedisStreamNotificationService.py"}
+        ]},
+        {"type":"directory","name":"orm","contents":[
+          {"type":"directory","name":"models","contents":[
+            {"type":"file","name":"OtpCodeModel.py"},
+            {"type":"file","name":"SessionModel.py"},
+            {"type":"file","name":"UserModel.py"},
+            {"type":"file","name":"__init__.py"}
+          ]},
+          {"type":"file","name":"Base.py"}
         ]}
       ]},
       {"type":"directory","name":"shared","contents":[
@@ -154,10 +204,18 @@
             {"type":"file","name":"TestOtpDTO.py"},
             {"type":"file","name":"TestPaymentDTO.py"}
           ]},
+          {"type":"directory","name":"infrastructure","contents":[
+            {"type":"file","name":"TestLoggingNotificationService.py"},
+            {"type":"file","name":"TestSessionLookupService.py"}
+          ]},
+          {"type":"directory","name":"login","contents":[
+            {"type":"file","name":"TestUserLoginService.py"}
+          ]},
           {"type":"directory","name":"service","contents":[
             {"type":"file","name":"TestOtpService.py"},
             {"type":"file","name":"TestSessionService.py"},
-            {"type":"file","name":"TestUserRegistrationService.py"}
+            {"type":"file","name":"TestUserRegistrationService.py"},
+            {"type":"file","name":"verify_otp_persistence.py"}
           ]}
         ]},
         {"type":"file","name":"conftest.py"}
@@ -176,6 +234,7 @@
     {"type":"file","name":"ProjectStructures.json"},
     {"type":"file","name":"ProjectStructures.md"},
     {"type":"file","name":"README.md"},
+    {"type":"file","name":"alembic.ini"},
     {"type":"file","name":"app-logic.md"},
     {"type":"file","name":"architecture.md"},
     {"type":"file","name":"openapi.json"},
@@ -184,5 +243,5 @@
     {"type":"file","name":"pytest.ini"}
   ]}
 ,
-  {"type":"report","directories":46,"files":99}
+  {"type":"report","directories":57,"files":134}
 ]

@@ -1,9 +1,25 @@
 .
+├── alembic
+│   ├── versions
+│   │   └── 8b4b74f747af_initial_migration_create_all_tables.py
+│   ├── README
+│   ├── env.py
+│   └── script.py.mako
 ├── app
 │   ├── application
+│   │   ├── authentication
+│   │   │   ├── token
+│   │   │   │   ├── ITokenService.py
+│   │   │   │   ├── TokenService.py
+│   │   │   │   └── __init__.py
+│   │   │   └── __init__.py
 │   │   ├── service
 │   │   ├── user
 │   │   │   ├── login
+│   │   │   │   ├── ILoginUser.py
+│   │   │   │   ├── LoginDTO.py
+│   │   │   │   ├── UserLoginService.py
+│   │   │   │   └── __init__.py
 │   │   │   ├── notification
 │   │   │   │   ├── INotificationService.py
 │   │   │   │   └── NotificationDTO.py
@@ -11,6 +27,7 @@
 │   │   │   │   ├── IOtpCodeRepository.py
 │   │   │   │   ├── IOtpManagement.py
 │   │   │   │   ├── IOtpStorage.py
+│   │   │   │   ├── OtpBackgroundService.py
 │   │   │   │   ├── OtpCodeFactory.py
 │   │   │   │   ├── OtpDTO.py
 │   │   │   │   ├── OtpRateLimiter.py
@@ -26,11 +43,17 @@
 │   │   │   │   ├── ISessionStorage.py
 │   │   │   │   ├── SessionDTO.py
 │   │   │   │   ├── SessionFactory.py
+│   │   │   │   ├── SessionLookupService.py
 │   │   │   │   └── SessionService.py
+│   │   │   ├── session_management
+│   │   │   │   ├── IUserSessionManagement.py
+│   │   │   │   ├── UserSessionManagementService.py
+│   │   │   │   └── __init__.py
 │   │   │   └── AuthenticationDTO.py
 │   │   └── utils
 │   │       ├── Cryptography.py
 │   │       ├── DateTime.py
+│   │       ├── NetworkUtils.py
 │   │       └── UuidGenerator.py
 │   ├── background
 │   │   └── CleanUpService.py
@@ -90,13 +113,29 @@
 │   ├── infrastructure
 │   │   ├── adapter
 │   │   │   ├── http
+│   │   │   │   ├── dependencies
+│   │   │   │   │   ├── AuthDependency.py
+│   │   │   │   │   └── __init__.py
+│   │   │   │   └── AuthenticationController.py
 │   │   │   └── repository
 │   │   │       ├── DatabaseOtpCodeRepository.py
 │   │   │       ├── DatabaseSessionRepository.py
+│   │   │       ├── DatabaseUserRepository.py
 │   │   │       ├── RedisOtpStorage.py
 │   │   │       └── RedisSessionRepository.py
-│   │   └── dependencies
-│   │       └── Dependencies.py
+│   │   ├── dependencies
+│   │   │   ├── Dependencies.py
+│   │   │   └── __init__.py
+│   │   ├── notification
+│   │   │   ├── LoggingNotificationService.py
+│   │   │   └── RedisStreamNotificationService.py
+│   │   └── orm
+│   │       ├── models
+│   │       │   ├── OtpCodeModel.py
+│   │       │   ├── SessionModel.py
+│   │       │   ├── UserModel.py
+│   │       │   └── __init__.py
+│   │       └── Base.py
 │   ├── shared
 │   │   ├── ContactValidator.py
 │   │   ├── Exceptions.py
@@ -120,10 +159,16 @@
 │   │   │   │   ├── TestBalanceDTO.py
 │   │   │   │   ├── TestOtpDTO.py
 │   │   │   │   └── TestPaymentDTO.py
+│   │   │   ├── infrastructure
+│   │   │   │   ├── TestLoggingNotificationService.py
+│   │   │   │   └── TestSessionLookupService.py
+│   │   │   ├── login
+│   │   │   │   └── TestUserLoginService.py
 │   │   │   └── service
 │   │   │       ├── TestOtpService.py
 │   │   │       ├── TestSessionService.py
-│   │   │       └── TestUserRegistrationService.py
+│   │   │       ├── TestUserRegistrationService.py
+│   │   │       └── verify_otp_persistence.py
 │   │   └── conftest.py
 │   └── main.py
 ├── scripts
@@ -137,6 +182,7 @@
 ├── ProjectStructures.json
 ├── ProjectStructures.md
 ├── README.md
+├── alembic.ini
 ├── app-logic.md
 ├── architecture.md
 ├── openapi.json
@@ -144,4 +190,4 @@
 ├── pyproject.toml
 └── pytest.ini
 
-46 directories, 99 files
+57 directories, 134 files

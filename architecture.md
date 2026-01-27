@@ -45,7 +45,7 @@ payment-gateaway : undefined (belum di tentukan)
 18. tidak membuat custom exception, logging di dalam service ataupun infrastructure atau http, jika harus ada custom exception, maka buat di domain/exceptions
 
 # 3. project structure
-**read ProjectStructures.md or run "tree -I '__pycache__|*.py[cod]|*$py.class|.venv|venv|env|.env*|app/env|.mypy_cache|.ruff_cache|.pytest_cache|.coverage|htmlcov|dist|build|*.egg-info|.claude|.vscode|.idea|.DS_Store|Thumbs.db|md|CLAUDE.md|project_structure*.txt|history' --dirsfirst -o about/structure.md"**
+**read ProjectStructures.md or run "tree -I '__pycache__|*.py[cod]|*$py.class|.venv|venv|env|.env*|app/env|.mypy_cache|.ruff_cache|.pytest_cache|.coverage|htmlcov|dist|build|*.egg-info|.claude|.vscode|.idea|.DS_Store|Thumbs.db|md|CLAUDE.md|ProjectStructures*.md|history' --dirsfirst -o about/ProjectStructures.md"**
 
 # 4. DO and Donts
 # Do 
@@ -54,7 +54,8 @@ payment-gateaway : undefined (belum di tentukan)
 2. use dict, list, | instead of deprecated code like Dict, List, Optional
 3. maximalize pydantic modules, if can implement the pydantic modules on documentation use it instead using native python methode.
 4. always to check availabilty of modules and logic on domain, or shared folders
-5. if feeling confused for application, do webfetch from officiak documentation about topic
+5. if feeling confused for application, do webfetch from official documentation about topic
+6. if feeling confused also can read llms-*.md for pydantic or fastapi on /framework-reference
 
 # Dont's
 1. never use deprecated code like using Dict, List, or Optional
