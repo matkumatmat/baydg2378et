@@ -22,6 +22,7 @@ from app.application.user.session_management.UserSessionManagementService import
 from app.infrastructure.adapter.repository.DatabaseUserRepository import DatabaseUserRepository
 from app.application.user.register.UserRegistrationService import UserRegistrationService
 from app.application.user.login.UserLoginService import UserLoginService
+from app.application.user.forget_password.UserForgetPasswordService import UserForgetPasswordService
 
 # Auth Dependencies
 from app.application.authentication.token.TokenService import TokenService
@@ -101,6 +102,28 @@ class Dependencies:
                 session_repository=session_lookup_service,
                 otp_service=otp_service,
                 token_service=token_service,
+                password_hasher=password_hasher,
+                uuid_generator=uuid_generator,
+                datetime_utils=datetime_utils,
+                uow=uow
+            )
+
+    async def get_user_forget_password_service(self) -> UserForgetPasswordService:
+        """Factory method for User Forget Password Service"""
+        async for session in self.db_connection.get_session():
+            user_repository = DatabaseUserRepository(session)
+            session_lookup_service = await self._create_session_lookup_service(session)
+            otp_service = await self._create_otp_service(session)
+
+            password_hasher = Salter(self.settings.crypto.password_salt.get_secret_value())
+            uuid_generator = UuidGenerator()
+            datetime_utils = DateTimeConverter()
+            uow = SQLAlchemyUnitOfWork(session)
+
+            return UserForgetPasswordService(
+                user_repository=user_repository,
+                session_repository=session_lookup_service,
+                otp_service=otp_service,
                 password_hasher=password_hasher,
                 uuid_generator=uuid_generator,
                 datetime_utils=datetime_utils,
