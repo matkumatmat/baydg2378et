@@ -28,6 +28,15 @@ if TYPE_CHECKING:
     from app.infrastructure.dependencies import Dependencies
 
 class UserForgetPasswordService:
+    """
+    Service for handling user forget password flows.
+    Includes initiation (OTP sending), verification, and password reset.
+
+    Performance Optimization:
+    Password hashing is CPU-intensive. To prevent blocking the asyncio event loop,
+    we use asyncio.to_thread to offload the hashing operation to a separate thread.
+    This ensures the application remains responsive even under high load.
+    """
     def __init__(
         self,
         user_repository: IUserRepository,
