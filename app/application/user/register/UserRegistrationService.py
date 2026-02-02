@@ -80,6 +80,7 @@ class UserRegistrationService(IRegisterUser):
             phone=request.phone,
             region=request.region,
             company=request.company,
+            role="user",
             password=hashed_password,
             is_active=False,  # User harus verifikasi OTP dulu
             actived_at=None,
