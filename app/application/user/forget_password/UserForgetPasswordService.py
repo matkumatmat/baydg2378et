@@ -168,7 +168,9 @@ class UserForgetPasswordService:
                 raise ValueError("User associated with session not found")
 
             # OPTIMIZATION: Async password hashing
-            # CPU-intensive operation offloaded to thread
+            # Password hashing (pbkdf2_hmac) is CPU-intensive and synchronous.
+            # Offloading it to a thread pool prevents blocking the asyncio event loop,
+            # ensuring high concurrency for other requests.
             hashed_password = await asyncio.to_thread(
                 self._password_hasher.hash_password,
                 request.new_password.get_secret_value()
