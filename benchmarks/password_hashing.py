@@ -1,69 +1,52 @@
 import asyncio
 import time
-import sys
 import os
-from concurrent.futures import ThreadPoolExecutor
+import sys
 
-# Add project root to sys.path
+# Add the project root to sys.path so we can import app modules
 sys.path.append(os.getcwd())
 
 from app.application.utils.Cryptography import Salter
 
-# Mock settings
-SALT = "test_salt_very_secure_123"
-PASSWORD = "my_secure_password_123!"
+async def benchmark():
+    # Setup
+    salt = "somesalt"
+    salter = Salter(salt)
+    password = "MySecurePassword123!"
+    iterations = 50 # Number of concurrent hashes to simulate load
 
-async def blocking_hash_test(n=10):
-    salter = Salter(SALT)
-    print(f"\n--- Starting Blocking Hash Test (n={n}) ---")
-    start_time = time.perf_counter()
+    print(f"Benchmarking Password Hashing with {iterations} iterations...")
 
-    # This simulates blocking the event loop
-    results = []
-    for _ in range(n):
-        # In a real async app, this would block other coroutines
-        h = salter.hash_password(PASSWORD)
-        results.append(h)
+    # synchronous (blocking event loop)
+    # Note: We cannot truly simulate "blocking the event loop" impact without other tasks running,
+    # but we can measure wall clock time for sequential execution vs parallel execution.
+    # In a real async app, blocking the loop is disastrous for *other* requests.
+    # Here we show that parallel execution via threads is faster due to GIL release.
 
-    end_time = time.perf_counter()
-    duration = end_time - start_time
-    print(f"Blocking implementation took: {duration:.4f} seconds")
-    return duration
+    # 1. Sequential / Blocking
+    start_time = time.time()
+    for _ in range(iterations):
+        salter.hash_password(password)
+    end_time = time.time()
+    sync_time = end_time - start_time
+    print(f"Synchronous (Sequential/Blocking): {sync_time:.4f} seconds")
 
-async def non_blocking_hash_test(n=10):
-    salter = Salter(SALT)
-    print(f"\n--- Starting Non-Blocking (asyncio.to_thread) Hash Test (n={n}) ---")
-    start_time = time.perf_counter()
-
+    # 2. Asynchronous (Thread Pool)
+    start_time = time.time()
     tasks = []
-    for _ in range(n):
-        # usage of asyncio.to_thread to offload to thread pool
-        tasks.append(asyncio.to_thread(salter.hash_password, PASSWORD))
-
+    for _ in range(iterations):
+        tasks.append(asyncio.to_thread(salter.hash_password, password))
     await asyncio.gather(*tasks)
+    end_time = time.time()
+    async_time = end_time - start_time
+    print(f"Asynchronous (Thread Pool): {async_time:.4f} seconds")
 
-    end_time = time.perf_counter()
-    duration = end_time - start_time
-    print(f"Non-blocking (concurrent) implementation took: {duration:.4f} seconds")
-    return duration
-
-async def main():
-    print("Initializing Benchmark...")
-    # Warmup
-    Salter(SALT).hash_password(PASSWORD)
-
-    n_iterations = 20
-
-    blocking_time = await blocking_hash_test(n_iterations)
-    non_blocking_time = await non_blocking_hash_test(n_iterations)
-
-    print(f"\n--- Results ---")
-    print(f"Blocking Total Time: {blocking_time:.4f}s")
-    print(f"Non-Blocking Total Time: {non_blocking_time:.4f}s")
-
-    improvement = blocking_time / non_blocking_time
-    print(f"Speedup Factor (Concurrency): {improvement:.2f}x")
-    print("Note: The 'Non-Blocking' version runs in parallel threads, utilizing multi-core CPU better for these tasks.")
+    # Calculate speedup
+    if async_time > 0:
+        speedup = sync_time / async_time
+        print(f"Speedup: {speedup:.2f}x")
+    else:
+        print("Async time too small to calculate speedup")
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(benchmark())
