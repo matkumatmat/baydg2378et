@@ -145,6 +145,16 @@ class UserForgetPasswordService:
             await self._session_repository.save(session)
             await self._uow.commit()
 
+    async def _async_hash_password(self, password: str) -> str:
+        """
+        Offload CPU-intensive password hashing to a thread pool
+        to prevent blocking the asyncio event loop.
+        """
+        return await asyncio.to_thread(
+            self._password_hasher.hash_password,
+            password
+        )
+
     async def reset_password(
         self,
         request: ResetPasswordRequestDTO
@@ -168,9 +178,7 @@ class UserForgetPasswordService:
                 raise ValueError("User associated with session not found")
 
             # OPTIMIZATION: Async password hashing
-            # CPU-intensive operation offloaded to thread
-            hashed_password = await asyncio.to_thread(
-                self._password_hasher.hash_password,
+            hashed_password = await self._async_hash_password(
                 request.new_password.get_secret_value()
             )
 
