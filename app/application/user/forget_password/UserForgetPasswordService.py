@@ -1,4 +1,5 @@
 import asyncio
+import structlog
 from uuid import UUID
 from datetime import timedelta
 from fastapi import BackgroundTasks
@@ -27,6 +28,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from app.infrastructure.dependencies import Dependencies
 
+logger = structlog.get_logger()
+
 class UserForgetPasswordService:
     def __init__(
         self,
@@ -52,6 +55,10 @@ class UserForgetPasswordService:
         background_tasks: BackgroundTasks,
         deps: "Dependencies"
     ) -> tuple[UUID, UUID]: # (user_id, session_id)
+        """
+        Initiates the forget password process by generating a session and sending an OTP.
+        """
+        logger.info("Initiating forget password request", email=request.email, phone=request.phone)
         async with self._uow:
             user = None
             if request.email:
@@ -62,6 +69,7 @@ class UserForgetPasswordService:
             if not user:
                 # Security: To prevent enumeration, we might want to delay and return fake success.
                 # But for this task, we will raise error as per prompt "add features for existing user".
+                logger.warning("User not found for forget password request", email=request.email, phone=request.phone)
                 raise ValueError("User not found")
 
             now = self._datetime_utils.now_utc()
@@ -107,6 +115,7 @@ class UserForgetPasswordService:
             await self._uow.commit()
 
         # Send OTP in background
+        logger.info("Scheduling OTP send in background", session_id=str(session_id))
         background_tasks.add_task(send_otp_background_task, deps, otp_request)
 
         return user.id, session_id
@@ -115,6 +124,11 @@ class UserForgetPasswordService:
         self,
         request: VerifyForgetPasswordOtpDTO
     ) -> None:
+        """
+        Verifies the OTP provided by the user for the forget password session.
+        """
+        logger.info("Verifying OTP for forget password", session_id=str(request.session_id))
+
         # Validate OTP
         otp_validation_req = ValidateOtpRequestDTO(
             session_id=request.session_id,
@@ -125,59 +139,78 @@ class UserForgetPasswordService:
         result = await self._otp_service.validate_otp(otp_validation_req)
 
         if not result.is_valid:
+            logger.warning("Invalid OTP provided", session_id=str(request.session_id), error=result.error_message)
             raise ValueError(result.error_message or "Invalid OTP")
 
         # Update Session to mark verified
-        # We need to load session, update payload, save.
-        # Note: SessionRepository might vary in implementation.
-        # Typically we use session_repository to get.
-
         async with self._uow:
             session = await self._session_repository.get_by_id(request.session_id)
             if not session:
+                logger.error("Session not found during OTP verification", session_id=str(request.session_id))
                 raise ValueError("Session not found")
 
             if session.status != SessionStatus.ACTIVE:
+                logger.warning("Session is not active during OTP verification", session_id=str(request.session_id), status=session.status)
                 raise ValueError("Session is not active")
 
             # Mark verified
+            if not session.payload:
+                session.payload = {}
             session.payload["verified"] = True
+
             await self._session_repository.save(session)
             await self._uow.commit()
+
+        logger.info("OTP verified successfully", session_id=str(request.session_id))
 
     async def reset_password(
         self,
         request: ResetPasswordRequestDTO
     ) -> None:
+        """
+        Resets the user's password using the verified session.
+        Performance Optimization: Password hashing is offloaded to a thread pool using asyncio.to_thread.
+        """
+        logger.info("Resetting password", session_id=str(request.session_id))
+
         async with self._uow:
             session = await self._session_repository.get_by_id(request.session_id)
             if not session:
+                logger.error("Session not found during password reset", session_id=str(request.session_id))
                 raise ValueError("Session not found")
 
             if session.status != SessionStatus.ACTIVE:
+                logger.warning("Session is not active during password reset", session_id=str(request.session_id), status=session.status)
                 raise ValueError("Session is not active")
 
             # Check verification
-            if not session.payload.get("verified"):
+            if not session.payload or not session.payload.get("verified"):
+                logger.warning("OTP verification required before password reset", session_id=str(request.session_id))
                 raise ValueError("OTP verification required before password reset")
 
             user_id = session.user_id
             user = await self._user_repository.find_by_id(user_id)
 
             if not user:
+                logger.error("User associated with session not found", session_id=str(request.session_id), user_id=str(user_id))
                 raise ValueError("User associated with session not found")
 
             # OPTIMIZATION: Async password hashing
-            # CPU-intensive operation offloaded to thread
+            # CPU-intensive operation offloaded to thread to prevent blocking event loop
+            start_hash = asyncio.get_running_loop().time()
             hashed_password = await asyncio.to_thread(
                 self._password_hasher.hash_password,
                 request.new_password.get_secret_value()
             )
+            hash_duration = asyncio.get_running_loop().time() - start_hash
+            logger.info("Password hashed successfully", duration_seconds=hash_duration)
 
             user.update_password(hashed_password)
 
             # Revoke session after successful reset
             session.status = SessionStatus.REVOKED
+            session.revoked_at = self._datetime_utils.now_utc()
+
             await self._session_repository.save(session)
 
             if hasattr(self._user_repository, 'update'):
@@ -186,3 +219,5 @@ class UserForgetPasswordService:
                 await self._user_repository.save(user)
 
             await self._uow.commit()
+
+        logger.info("Password reset successful", user_id=str(user.id))

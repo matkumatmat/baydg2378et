@@ -10,8 +10,8 @@ from datetime import datetime, timezone, timedelta
 def mock_datetime_utils():
     """Mock DateTimeProtocol"""
     mock = Mock()
-    mock.now_utc.return_value = datetime.now(timezone.UTC)
-    mock.add_timedelta.return_value = datetime.now(timezone.UTC) + timedelta(minutes=5)
+    mock.now_utc.return_value = datetime.now(timezone.utc)
+    mock.add_timedelta.return_value = datetime.now(timezone.utc) + timedelta(minutes=5)
     return mock
 
 @pytest.fixture
