@@ -18,6 +18,7 @@ class DatabaseUserRepository(IUserRepository):
             region=model.region,
             company=model.company,
             password=model.password,
+            role=model.role,
             is_active=model.is_active,
             actived_at=model.actived_at,
             inactived_at=model.inactived_at,
@@ -56,6 +57,7 @@ class DatabaseUserRepository(IUserRepository):
             region=user.region,
             company=user.company,
             password=user.password,
+            role=user.role,
             is_active=user.is_active,
             actived_at=user.actived_at,
             inactived_at=user.inactived_at,
@@ -79,6 +81,7 @@ class DatabaseUserRepository(IUserRepository):
             model.region = user.region
             model.company = user.company
             model.password = user.password
+            model.role = user.role
             model.is_active = user.is_active
             model.actived_at = user.actived_at
             model.inactived_at = user.inactived_at

@@ -89,7 +89,8 @@ class UserRegistrationService(IRegisterUser):
             created_at=now,
             updated_at=now,
             deleted=False,
-            deleted_at=None
+            deleted_at=None,
+            role="user"
         )
 
         async with self._uow:
