@@ -81,6 +81,7 @@ class UserRegistrationService(IRegisterUser):
             region=request.region,
             company=request.company,
             password=hashed_password,
+            role="user",
             is_active=False,  # User harus verifikasi OTP dulu
             actived_at=None,
             inactived_at=None,
