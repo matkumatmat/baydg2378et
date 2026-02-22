@@ -127,11 +127,6 @@ class UserForgetPasswordService:
         if not result.is_valid:
             raise ValueError(result.error_message or "Invalid OTP")
 
-        # Update Session to mark verified
-        # We need to load session, update payload, save.
-        # Note: SessionRepository might vary in implementation.
-        # Typically we use session_repository to get.
-
         async with self._uow:
             session = await self._session_repository.get_by_id(request.session_id)
             if not session:
@@ -180,9 +175,6 @@ class UserForgetPasswordService:
             session.status = SessionStatus.REVOKED
             await self._session_repository.save(session)
 
-            if hasattr(self._user_repository, 'update'):
-                await self._user_repository.update(user)
-            else:
-                await self._user_repository.save(user)
+            await self._user_repository.update(user)
 
             await self._uow.commit()
