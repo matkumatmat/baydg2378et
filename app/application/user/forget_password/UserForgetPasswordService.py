@@ -1,4 +1,5 @@
 import asyncio
+import structlog
 from uuid import UUID
 from datetime import timedelta
 from fastapi import BackgroundTasks
@@ -26,6 +27,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.infrastructure.dependencies import Dependencies
+
+logger = structlog.get_logger()
 
 class UserForgetPasswordService:
     def __init__(
@@ -168,7 +171,10 @@ class UserForgetPasswordService:
                 raise ValueError("User associated with session not found")
 
             # OPTIMIZATION: Async password hashing
-            # CPU-intensive operation offloaded to thread
+            # CPU-intensive operation offloaded to thread to prevent event loop blocking
+            # This improves concurrent request handling significantly under load
+            logger.info("Hashing new password asynchronously", user_id=str(user_id))
+
             hashed_password = await asyncio.to_thread(
                 self._password_hasher.hash_password,
                 request.new_password.get_secret_value()
