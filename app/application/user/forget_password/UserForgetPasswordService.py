@@ -2,6 +2,8 @@ import asyncio
 from uuid import UUID
 from datetime import timedelta
 from fastapi import BackgroundTasks
+import time
+import structlog
 
 from app.application.utils.Cryptography import ISalter
 from app.application.utils.DateTime import DateTimeProtocol
@@ -169,10 +171,14 @@ class UserForgetPasswordService:
 
             # OPTIMIZATION: Async password hashing
             # CPU-intensive operation offloaded to thread
+            start_time = time.perf_counter()
             hashed_password = await asyncio.to_thread(
                 self._password_hasher.hash_password,
                 request.new_password.get_secret_value()
             )
+            duration = time.perf_counter() - start_time
+            logger = structlog.get_logger()
+            logger.info("Password hashed asynchronously", duration_seconds=duration)
 
             user.update_password(hashed_password)
 
