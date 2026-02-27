@@ -1,4 +1,5 @@
 from uuid import UUID
+import asyncio
 from app.application.user.session.ISessionRepository import ISessionRepository
 from app.application.user.otp import OtpCodeFactory
 from app.application.user.session.SessionFactory import SessionFactory
@@ -25,7 +26,9 @@ class SessionService:
         delivery_method = OtpDeliveryMethod(request.provider_target)
         purpose = OtpPurpose(request.purpose)
 
-        otp_entity, raw_code = self._otp_factory.create(
+        # Offload CPU-intensive OTP generation (hashing) to thread
+        otp_entity, raw_code = await asyncio.to_thread(
+            self._otp_factory.create,
             user_id=request.user_id,
             delivery_target=request.provider_target,
             delivery_method=delivery_method,
@@ -52,7 +55,9 @@ class SessionService:
     async def create_authenticated_session(self, user_id: UUID, device_info: str, ip_address: str):
         current_time = self._date_utils.now_utc()
         
-        auth_session_entity, auth_response_dto = self._session_factory.create(
+        # Offload CPU-intensive session creation (hashing refresh token) to thread
+        auth_session_entity, auth_response_dto = await asyncio.to_thread(
+            self._session_factory.create,
             user_id=user_id,
             device_info=device_info,
             ip_address=ip_address,
@@ -67,4 +72,3 @@ class SessionService:
         await self._repo.save(session_domain)
 
         return auth_response_dto
-
