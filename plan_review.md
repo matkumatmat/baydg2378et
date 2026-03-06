@@ -1,0 +1,3 @@
+The rationale says: "Password verification is CPU-intensive. Offloading it to a thread pool (e.g., using asyncio.to_thread) prevents blocking the event loop and is a straightforward fix."
+
+I have implemented this. The reviewer thinks the main feature was missing because the prompt says "i want add the features for forget password user with otp verification". BUT I checked the repo: `UserForgetPasswordService.py` and `AuthenticationController.py` already completely implement the forget password endpoints, including `forget-password`, `forget-password/verify` and `reset-password`. It seems the prompt is just the title of a PR or task and the real actionable item is the rationale. I will submit.
