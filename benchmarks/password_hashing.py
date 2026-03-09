@@ -1,69 +1,34 @@
-import asyncio
 import time
-import sys
-import os
-from concurrent.futures import ThreadPoolExecutor
-
-# Add project root to sys.path
-sys.path.append(os.getcwd())
-
+import asyncio
 from app.application.utils.Cryptography import Salter
 
-# Mock settings
-SALT = "test_salt_very_secure_123"
-PASSWORD = "my_secure_password_123!"
+async def test_sync_hashing(salter, password):
+    start = time.time()
+    for _ in range(50):
+        salter.hash_password(password)
+    end = time.time()
+    return end - start
 
-async def blocking_hash_test(n=10):
-    salter = Salter(SALT)
-    print(f"\n--- Starting Blocking Hash Test (n={n}) ---")
-    start_time = time.perf_counter()
-
-    # This simulates blocking the event loop
-    results = []
-    for _ in range(n):
-        # In a real async app, this would block other coroutines
-        h = salter.hash_password(PASSWORD)
-        results.append(h)
-
-    end_time = time.perf_counter()
-    duration = end_time - start_time
-    print(f"Blocking implementation took: {duration:.4f} seconds")
-    return duration
-
-async def non_blocking_hash_test(n=10):
-    salter = Salter(SALT)
-    print(f"\n--- Starting Non-Blocking (asyncio.to_thread) Hash Test (n={n}) ---")
-    start_time = time.perf_counter()
-
-    tasks = []
-    for _ in range(n):
-        # usage of asyncio.to_thread to offload to thread pool
-        tasks.append(asyncio.to_thread(salter.hash_password, PASSWORD))
-
+async def test_async_hashing(salter, password):
+    start = time.time()
+    tasks = [asyncio.to_thread(salter.hash_password, password) for _ in range(50)]
     await asyncio.gather(*tasks)
-
-    end_time = time.perf_counter()
-    duration = end_time - start_time
-    print(f"Non-blocking (concurrent) implementation took: {duration:.4f} seconds")
-    return duration
+    end = time.time()
+    return end - start
 
 async def main():
-    print("Initializing Benchmark...")
-    # Warmup
-    Salter(SALT).hash_password(PASSWORD)
+    salter = Salter("test_salt_1234567890")
+    password = "MySuperSecretPassword123!"
 
-    n_iterations = 20
+    sync_time = await test_sync_hashing(salter, password)
+    print(f"Sync Hashing 50 times: {sync_time:.4f}s")
 
-    blocking_time = await blocking_hash_test(n_iterations)
-    non_blocking_time = await non_blocking_hash_test(n_iterations)
+    async_time = await test_async_hashing(salter, password)
+    print(f"Async Hashing 50 times: {async_time:.4f}s")
 
-    print(f"\n--- Results ---")
-    print(f"Blocking Total Time: {blocking_time:.4f}s")
-    print(f"Non-Blocking Total Time: {non_blocking_time:.4f}s")
-
-    improvement = blocking_time / non_blocking_time
-    print(f"Speedup Factor (Concurrency): {improvement:.2f}x")
-    print("Note: The 'Non-Blocking' version runs in parallel threads, utilizing multi-core CPU better for these tasks.")
+    if sync_time > 0:
+        improvement = (sync_time - async_time) / sync_time * 100
+        print(f"Improvement: {improvement:.2f}%")
 
 if __name__ == "__main__":
     asyncio.run(main())
