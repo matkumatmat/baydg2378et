@@ -23,6 +23,8 @@ from app.application.user.session.SessionDTO import CreateOtpSessionRequestDTO
 from app.application.user.session_management.IUserSessionManagement import IUserSessionManagement
 from app.application.utils.Cryptography import ISalter
 from app.application.utils.DateTime import DateTimeProtocol
+import asyncio
+
 from app.application.utils.UuidGenerator import UuidGeneratorProtocol
 from app.config.database.UnitOfWork import IUnitOfWork
 from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, OtpDeliveryMethod
@@ -282,14 +284,16 @@ class UserProfileService(IUserProfileService):
         if not user.is_active:
             raise ValueError("User account is not active")
 
-        is_valid = await self._hasher.verify_password(
+        is_valid = await asyncio.to_thread(
+            self._hasher.verify_password,
             request.old_password.get_secret_value(),
             user.password
         )
         if not is_valid:
             raise ValueError("Current password is incorrect")
 
-        new_hashed_password = await self._hasher.hash_password(
+        new_hashed_password = await asyncio.to_thread(
+            self._hasher.hash_password,
             request.new_password.get_secret_value()
         )
 
@@ -313,7 +317,8 @@ class UserProfileService(IUserProfileService):
         if not user:
             raise ValueError("User not found")
 
-        is_valid = await self._hasher.verify_password(
+        is_valid = await asyncio.to_thread(
+            self._hasher.verify_password,
             request.confirm_password.get_secret_value(),
             user.password
         )
