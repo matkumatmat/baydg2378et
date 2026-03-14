@@ -7,6 +7,7 @@ from app.application.user.register.UserRegistrationService import UserRegistrati
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import OtpResponseDTO, ValidateOtpRequestDTO, OtpValidationResultDTO
 from app.domain.authentication.User import User
+from app.domain.factory.object.ValueObject import UserRole
 
 class MockBackgroundTasks:
     def add_task(self, func, *args, **kwargs):
@@ -81,7 +82,7 @@ class TestUserRegistrationService:
         mock_deps["user_repo"].find_by_email.return_value = User(
             id=uuid4(), username="u", email="e", phone="p", region="r", company="c",
             password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
-            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
+            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False, role=UserRole.USER.value
         )
         
         request = RegisterUserRequestDTO(
@@ -139,7 +140,7 @@ class TestUserRegistrationService:
         user = User(
             id=user_id, username="u", email="e@e.com", phone="123", region="r", company="c",
             password="pw", is_active=False, created_at=datetime.now(), updated_at=datetime.now(),
-            actived_at=None, inactived_at=None, is_verified=False, verified_at=None, deleted=False
+            actived_at=None, inactived_at=None, is_verified=False, verified_at=None, deleted=False, role=UserRole.USER.value
         )
         mock_deps["user_repo"].find_by_id.return_value = user
         mock_deps["otp_service"].send_otp.return_value = OtpResponseDTO(

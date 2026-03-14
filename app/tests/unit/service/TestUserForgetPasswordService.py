@@ -11,6 +11,7 @@ from app.application.user.forget_password.ForgetPasswordDTO import (
 )
 from app.application.user.otp.OtpDTO import OtpValidationResultDTO
 from app.domain.authentication.User import User
+from app.domain.factory.object.ValueObject import UserRole
 from app.domain.session.SessionDomain import SessionDomain
 from app.domain.factory.object.ValueObject import SessionStatus, SessionType
 
@@ -53,7 +54,7 @@ class TestUserForgetPasswordService:
         user = User(
             id=uuid4(), username="u", email="test@test.com", phone="123", region="r", company="c",
             password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
-            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
+            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False, role=UserRole.USER.value
         )
         mock_deps["user_repo"].find_by_email.return_value = user
 
@@ -75,7 +76,7 @@ class TestUserForgetPasswordService:
         user = User(
             id=uuid4(), username="u", email="test@test.com", phone="1234567890", region="r", company="c",
             password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
-            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
+            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False, role=UserRole.USER.value
         )
         mock_deps["user_repo"].find_by_email.return_value = None
         mock_deps["user_repo"].find_by_phone.return_value = user

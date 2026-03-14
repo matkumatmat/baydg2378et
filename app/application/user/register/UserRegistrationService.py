@@ -18,7 +18,7 @@ from app.application.user.otp.OtpDTO import SendOtpRequestDTO, ValidateOtpReques
 from app.application.user.session.SessionDTO import CreateOtpSessionRequestDTO
 
 from app.domain.authentication.User import User
-from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType, SessionStatus
+from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType, SessionStatus, UserRole
 from typing import TYPE_CHECKING
 from app.domain.session.SessionDomain import SessionDomain
 from app.config.database.UnitOfWork import IUnitOfWork
@@ -88,7 +88,7 @@ class UserRegistrationService(IRegisterUser):
             verified_at=None,
             created_at=now,
             updated_at=now,
-            deleted=False,
+            deleted=False, role=UserRole.USER.value,
             deleted_at=None
         )
 
