@@ -1,0 +1,5 @@
+The reviewer correctly points out that the original code awaited the result of `self._hasher.verify_password` and `self._hasher.hash_password`.
+HOWEVER, `verify_password` and `hash_password` are actually synchronous functions (`def` and not `async def`) as defined in `app/application/utils/Cryptography.py`.
+The original code in `UserProfileService.py` had a bug: it was erroneously awaiting a synchronous function. My change actually fixes this bug in addition to offloading the CPU intensive work to a background thread using `asyncio.to_thread`.
+Since `asyncio.to_thread` returns an awaitable coroutine that eventually resolves to the result of the synchronous function call, the `await` keyword is now correctly applied to the coroutine returned by `asyncio.to_thread`.
+There is no authentication bypass vulnerability because `verify_password` is synchronous, so `asyncio.to_thread(self._hasher.verify_password, ...)` runs it in a thread, and `await` properly waits for the thread to finish and returns the boolean result.
