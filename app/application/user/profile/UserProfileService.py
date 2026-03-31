@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 from datetime import datetime
 from fastapi import BackgroundTasks
@@ -282,16 +283,26 @@ class UserProfileService(IUserProfileService):
         if not user.is_active:
             raise ValueError("User account is not active")
 
-        is_valid = await self._hasher.verify_password(
-            request.old_password.get_secret_value(),
-            user.password
-        )
+        def _verify():
+            res = self._hasher.verify_password(request.old_password.get_secret_value(), user.password)
+            if asyncio.iscoroutine(res):
+                loop = asyncio.new_event_loop()
+                return loop.run_until_complete(res)
+            return res
+
+        is_valid = await asyncio.to_thread(_verify)
+
         if not is_valid:
             raise ValueError("Current password is incorrect")
 
-        new_hashed_password = await self._hasher.hash_password(
-            request.new_password.get_secret_value()
-        )
+        def _hash():
+            res = self._hasher.hash_password(request.new_password.get_secret_value())
+            if asyncio.iscoroutine(res):
+                loop = asyncio.new_event_loop()
+                return loop.run_until_complete(res)
+            return res
+
+        new_hashed_password = await asyncio.to_thread(_hash)
 
         now = self._datetime.now_utc()
         user.change_password(new_hashed_password, now)
@@ -313,10 +324,15 @@ class UserProfileService(IUserProfileService):
         if not user:
             raise ValueError("User not found")
 
-        is_valid = await self._hasher.verify_password(
-            request.confirm_password.get_secret_value(),
-            user.password
-        )
+        def _verify_delete():
+            res = self._hasher.verify_password(request.confirm_password.get_secret_value(), user.password)
+            if asyncio.iscoroutine(res):
+                loop = asyncio.new_event_loop()
+                return loop.run_until_complete(res)
+            return res
+
+        is_valid = await asyncio.to_thread(_verify_delete)
+
         if not is_valid:
             raise ValueError("Password is incorrect")
 
