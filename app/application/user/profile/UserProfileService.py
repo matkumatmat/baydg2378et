@@ -1,6 +1,7 @@
 from uuid import UUID
 from datetime import datetime
 from fastapi import BackgroundTasks
+import asyncio
 import structlog
 
 from app.application.user.profile.IUserProfileService import IUserProfileService
@@ -282,14 +283,18 @@ class UserProfileService(IUserProfileService):
         if not user.is_active:
             raise ValueError("User account is not active")
 
-        is_valid = await self._hasher.verify_password(
+        # self._hasher.verify_password and hash_password are synchronous methods.
+        # We offload them to a thread pool to avoid blocking the event loop.
+        is_valid = await asyncio.to_thread(
+            self._hasher.verify_password,
             request.old_password.get_secret_value(),
             user.password
         )
         if not is_valid:
             raise ValueError("Current password is incorrect")
 
-        new_hashed_password = await self._hasher.hash_password(
+        new_hashed_password = await asyncio.to_thread(
+            self._hasher.hash_password,
             request.new_password.get_secret_value()
         )
 
@@ -313,7 +318,10 @@ class UserProfileService(IUserProfileService):
         if not user:
             raise ValueError("User not found")
 
-        is_valid = await self._hasher.verify_password(
+        # self._hasher.verify_password is a synchronous method.
+        # We offload it to a thread pool to avoid blocking the event loop.
+        is_valid = await asyncio.to_thread(
+            self._hasher.verify_password,
             request.confirm_password.get_secret_value(),
             user.password
         )
