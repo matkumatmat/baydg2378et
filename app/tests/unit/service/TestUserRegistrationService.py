@@ -78,7 +78,7 @@ class TestUserRegistrationService:
     async def test_execute_duplicate_email(self, service, mock_deps):
         # Arrange
         # Fix User init arguments based on error
-        mock_deps["user_repo"].find_by_email.return_value = User(
+        mock_deps["user_repo"].find_by_email.return_value = User(role="user",
             id=uuid4(), username="u", email="e", phone="p", region="r", company="c",
             password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
@@ -138,7 +138,7 @@ class TestUserRegistrationService:
         user_id = uuid4()
         user = User(
             id=user_id, username="u", email="e@e.com", phone="123", region="r", company="c",
-            password="pw", is_active=False, created_at=datetime.now(), updated_at=datetime.now(),
+            password="pw", role="user", is_active=False, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=False, verified_at=None, deleted=False
         )
         mock_deps["user_repo"].find_by_id.return_value = user
