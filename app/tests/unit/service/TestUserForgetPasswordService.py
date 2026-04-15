@@ -51,7 +51,7 @@ class TestUserForgetPasswordService:
     async def test_initiate_forget_password_success(self, service, mock_deps):
         # Arrange
         user = User(
-            id=uuid4(), username="u", email="test@test.com", phone="123", region="r", company="c",
+            id=uuid4(), username="u", email="test@test.com", phone="123", region="r", company="c", role="user",
             password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
         )
@@ -73,7 +73,7 @@ class TestUserForgetPasswordService:
     async def test_initiate_forget_password_with_phone_success(self, service, mock_deps):
         # Arrange
         user = User(
-            id=uuid4(), username="u", email="test@test.com", phone="1234567890", region="r", company="c",
+            id=uuid4(), username="u", email="test@test.com", phone="1234567890", region="r", company="c", role="user",
             password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
         )
