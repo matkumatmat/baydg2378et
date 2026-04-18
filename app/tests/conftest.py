@@ -1,8 +1,8 @@
 # tests/conftest.py
 import asyncio
 import pytest
-from unittest.mock import AsyncMock, Mock, MagicMock
-from uuid import uuid4, UUID
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
 from datetime import datetime, timezone, timedelta
 
 # Fixtures untuk common dependencies
