@@ -1,7 +1,7 @@
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from app.domain.authentication.Otp import OtpCode
 from app.application.user.otp.IOtpCodeRepository import IOtpCodeRepository
 from app.domain.factory.object.ValueObject import OtpPurpose, OtpDeliveryMethod
@@ -17,10 +17,10 @@ class DatabaseOtpCodeRepository(IOtpCodeRepository):
         )
         result = await self._session.execute(stmt)
         model = result.scalar_one_or_none()
-        
+
         if not model:
             return None
-            
+
         return OtpCode(
             id=model.id,
             user_id=model.user_id,
@@ -42,15 +42,15 @@ class DatabaseOtpCodeRepository(IOtpCodeRepository):
             OtpCodeModel.delivery_target == delivery_target,
             OtpCodeModel.purpose == purpose.value,
             OtpCodeModel.is_used == False,
-            OtpCodeModel.expired_at > datetime.now(timezone.utc)
+            OtpCodeModel.expired_at > datetime.now(UTC)
         ).order_by(OtpCodeModel.created_at.desc())
-        
+
         result = await self._session.execute(stmt)
         model = result.scalar_one_or_none()
-        
+
         if not model:
             return None
-            
+
         return OtpCode(
             id=model.id,
             user_id=model.user_id,
@@ -72,11 +72,11 @@ class DatabaseOtpCodeRepository(IOtpCodeRepository):
         stmt = select(OtpCodeModel).where(OtpCodeModel.id == otp.id)
         result = await self._session.execute(stmt)
         existing = result.scalar_one_or_none()
-        
+
         if existing:
             # Update existing
             existing.code_hash = otp.code_hash
-            existing.updated_at = datetime.now(timezone.utc)
+            existing.updated_at = datetime.now(UTC)
             existing.is_used = otp.is_used
             existing.used_at = otp.used_at
         else:
@@ -97,14 +97,14 @@ class DatabaseOtpCodeRepository(IOtpCodeRepository):
                 identifier=otp.identifier
             )
             self._session.add(model)
-        
+
         return otp
 
     async def mark_used(self, otp_id: UUID) -> None:
         stmt = select(OtpCodeModel).where(OtpCodeModel.id == otp_id)
         result = await self._session.execute(stmt)
         model = result.scalar_one_or_none()
-        
+
         if model:
             model.is_used = True
-            model.used_at = datetime.now(timezone.utc)
+            model.used_at = datetime.now(UTC)

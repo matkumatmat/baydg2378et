@@ -46,9 +46,7 @@ class SQLAlchemyUnitOfWork(IUnitOfWork):
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        if exc_type is not None:
+        if exc_type is not None or not self._committed:
             await self.rollback()
-        elif not self._committed:
-            await self.rollback()
-        
+
         await self._session.close()
