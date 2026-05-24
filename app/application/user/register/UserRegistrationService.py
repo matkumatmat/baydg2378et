@@ -73,7 +73,7 @@ class UserRegistrationService(IRegisterUser):
         now = self._datetime_utils.now_utc()
         new_user_id = self._uuid_generator.generate()
 
-        new_user = User(
+        new_user = User(role="USER",
             id=new_user_id,
             username=request.username,
             email=request.email,
