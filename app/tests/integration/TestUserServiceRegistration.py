@@ -66,7 +66,6 @@ class TestUserServiceRegistration:
         self, mock_user_repository, test_user, mock_datetime
     ):
         from app.domain.service.UserPlan import UserPlan
-        from app.domain.factory.object.ValueObject import UserPlanStatus
 
         user_plan = UserPlan(
             id=uuid4(),

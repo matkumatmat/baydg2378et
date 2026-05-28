@@ -1,7 +1,5 @@
 import pytest
-from unittest.mock import patch, ANY
-from uuid import uuid4
-from datetime import datetime, UTC
+from unittest.mock import patch
 
 from app.infrastructure.notification.LoggingNotificationService import LoggingNotificationService
 from app.application.user.notification.NotificationDTO import (
