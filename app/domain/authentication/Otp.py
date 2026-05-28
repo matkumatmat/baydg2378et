@@ -59,7 +59,7 @@ class OtpPolicy:
 
     def get_expiry_timedelta(self) -> timedelta:
         return timedelta(seconds=self.expiry_seconds)
-    
+
     def get_current_time(self) -> datetime:
         return datetime.now(UTC)
 

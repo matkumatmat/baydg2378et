@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 from uuid import UUID
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import OtpResponseDTO
-from typing import Tuple
 
 class IRegisterUser(ABC):
     @abstractmethod
@@ -10,7 +9,7 @@ class IRegisterUser(ABC):
         self,
         request: RegisterUserRequestDTO,
         correlation_id: UUID | None = None
-    ) -> Tuple[UUID, UUID]:  # Return (user_id, session_id)
+    ) -> tuple[UUID, UUID]:  # Return (user_id, session_id)
         pass
 
     @abstractmethod

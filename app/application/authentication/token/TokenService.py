@@ -1,5 +1,5 @@
 import jwt
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from uuid import UUID
 from app.application.authentication.token.ITokenService import ITokenService
 from app.env.Settings import JWTSettings
@@ -22,7 +22,7 @@ class TokenService(ITokenService):
         # However, the ServerConfig provided doesn't have prefix/suffix fields.
         # I will assume standard JWT for now but add a unique JTI (JWT ID).
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_delta = timedelta(minutes=self._settings.access_token_expire_minutes)
         expires_at = now + expires_delta
 
@@ -43,7 +43,7 @@ class TokenService(ITokenService):
         return token
 
     def generate_refresh_token(self, user_id: UUID, session_id: UUID) -> str:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_delta = timedelta(days=self._settings.refresh_token_expire_days)
         expires_at = now + expires_delta
 

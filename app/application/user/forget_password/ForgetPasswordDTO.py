@@ -1,5 +1,5 @@
 from uuid import UUID
-from pydantic import BaseModel, EmailStr, Field, field_validator, SecretStr
+from pydantic import BaseModel, EmailStr, field_validator, SecretStr
 
 class ForgetPasswordRequestDTO(BaseModel):
     email: EmailStr | None = None

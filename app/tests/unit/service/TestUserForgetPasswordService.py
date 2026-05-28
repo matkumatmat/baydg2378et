@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from app.application.user.forget_password.UserForgetPasswordService import UserForgetPasswordService
 from app.application.user.forget_password.ForgetPasswordDTO import (
@@ -11,6 +11,7 @@ from app.application.user.forget_password.ForgetPasswordDTO import (
 )
 from app.application.user.otp.OtpDTO import OtpValidationResultDTO
 from app.domain.authentication.User import User
+from app.domain.factory.object.ValueObject import UserRole
 from app.domain.session.SessionDomain import SessionDomain
 from app.domain.factory.object.ValueObject import SessionStatus, SessionType
 
@@ -33,7 +34,7 @@ class TestUserForgetPasswordService:
 
     @pytest.fixture
     def service(self, mock_deps):
-        mock_deps["dt_utils"].now_utc.return_value = datetime.now(timezone.utc)
+        mock_deps["dt_utils"].now_utc.return_value = datetime.now(UTC)
         mock_deps["dt_utils"].add_timedelta.side_effect = lambda dt, td: dt + td
         mock_deps["uuid_gen"].generate.return_value = uuid4()
 
@@ -52,7 +53,7 @@ class TestUserForgetPasswordService:
         # Arrange
         user = User(
             id=uuid4(), username="u", email="test@test.com", phone="123", region="r", company="c",
-            password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
+            password="pw", role=UserRole.USER, is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
         )
         mock_deps["user_repo"].find_by_email.return_value = user
@@ -62,7 +63,7 @@ class TestUserForgetPasswordService:
         deps = MagicMock()
 
         # Act
-        user_id, session_id = await service.initiate_forget_password(request, bg_tasks, deps)
+        user_id, _ = await service.initiate_forget_password(request, bg_tasks, deps)
 
         # Assert
         assert user_id == user.id
@@ -74,7 +75,7 @@ class TestUserForgetPasswordService:
         # Arrange
         user = User(
             id=uuid4(), username="u", email="test@test.com", phone="1234567890", region="r", company="c",
-            password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
+            password="pw", role=UserRole.USER, is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
         )
         mock_deps["user_repo"].find_by_email.return_value = None
@@ -85,7 +86,7 @@ class TestUserForgetPasswordService:
         deps = MagicMock()
 
         # Act
-        user_id, session_id = await service.initiate_forget_password(request, bg_tasks, deps)
+        user_id, _ = await service.initiate_forget_password(request, bg_tasks, deps)
 
         # Assert
         assert user_id == user.id
@@ -171,7 +172,7 @@ class TestUserForgetPasswordService:
 
         mock_deps["session_repo"].get_by_id.return_value = session
         mock_deps["user_repo"].find_by_id.return_value = mock_user
-        mock_deps["hasher"].hash_password.return_value = "new_hashed_password"
+        mock_deps["hasher"].hash_password = MagicMock(return_value="new_hashed_password")
 
         request = ResetPasswordRequestDTO(
             session_id=session_id,
