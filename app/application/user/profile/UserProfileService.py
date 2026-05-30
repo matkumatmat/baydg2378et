@@ -1,7 +1,7 @@
 from uuid import UUID
-from datetime import datetime
 from fastapi import BackgroundTasks
 import structlog
+import asyncio
 
 from app.application.user.profile.IUserProfileService import IUserProfileService
 from app.application.user.profile.ProfileDTO import (
@@ -13,7 +13,7 @@ from app.application.user.profile.ProfileDTO import (
     VerifyPhoneUpdateRequestDTO,
     ChangePasswordRequestDTO,
     DeleteAccountRequestDTO,
-    ProfileOperationResponseDTO
+    ProfileOperationResponseDTO,
 )
 from app.application.user.repository.IUserRepository import IUserRepository
 from app.application.user.otp.IOtpManagement import IOtpManagement
@@ -44,7 +44,7 @@ class UserProfileService(IUserProfileService):
         password_hasher: ISalter,
         uuid_generator: UuidGeneratorProtocol,
         datetime_utils: DateTimeProtocol,
-        uow: IUnitOfWork
+        uow: IUnitOfWork,
     ):
         self._user_repo = user_repository
         self._otp_service = otp_service
@@ -71,7 +71,7 @@ class UserProfileService(IUserProfileService):
             is_active=user.is_active,
             is_verified=user.is_verified,
             created_at=user.created_at,
-            updated_at=user.updated_at
+            updated_at=user.updated_at,
         )
 
     async def update_profile_info(
@@ -86,26 +86,16 @@ class UserProfileService(IUserProfileService):
 
         now = self._datetime.now_utc()
         user.update_profile_info(
-            username=request.username,
-            company=request.company,
-            region=request.region,
-            updated_time=now
+            username=request.username, company=request.company, region=request.region, updated_time=now
         )
 
         await self._user_repo.update(user)
         await self._uow.commit()
 
-        return ProfileOperationResponseDTO(
-            success=True,
-            message="Profile updated successfully"
-        )
+        return ProfileOperationResponseDTO(success=True, message="Profile updated successfully")
 
     async def initiate_email_update(
-        self,
-        user_id: UUID,
-        request: UpdateEmailRequestDTO,
-        background_tasks: BackgroundTasks,
-        deps: "Dependencies"
+        self, user_id: UUID, request: UpdateEmailRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies"
     ) -> ProfileOperationResponseDTO:
         user = await self._user_repo.find_by_id(user_id)
         if not user:
@@ -123,7 +113,7 @@ class UserProfileService(IUserProfileService):
             session_type=SessionType.REQUEST,
             ip_address=request.ip_address or "unknown",
             device_fingerprint=request.device_fingerprint,
-            payload={"pending_email": request.new_email, "purpose": "email_update"}
+            payload={"pending_email": request.new_email, "purpose": "email_update"},
         )
         session = await self._session_repo.create_otp_session(session_request)
 
@@ -134,7 +124,7 @@ class UserProfileService(IUserProfileService):
             delivery_method=OtpDeliveryMethod.EMAIL,
             contact=request.new_email,
             device_fingerprint=request.device_fingerprint,
-            ip_address=request.ip_address or "unknown"
+            ip_address=request.ip_address or "unknown",
         )
 
         otp_response = await self._otp_service.send_otp(otp_request, background_tasks, deps)
@@ -143,7 +133,7 @@ class UserProfileService(IUserProfileService):
             success=True,
             message="Verification code sent to new email address",
             session_id=session.id,
-            expires_at=otp_response.expires_at
+            expires_at=otp_response.expires_at,
         )
 
     async def verify_email_update(
@@ -161,10 +151,7 @@ class UserProfileService(IUserProfileService):
             raise ValueError("No pending email update found")
 
         validate_request = ValidateOtpRequestDTO(
-            user_id=user_id,
-            session_id=request.session_id,
-            otp_code=request.otp_code,
-            purpose=OtpPurpose.EMAIL_UPDATE
+            user_id=user_id, session_id=request.session_id, otp_code=request.otp_code, purpose=OtpPurpose.EMAIL_UPDATE
         )
 
         validation_result = await self._otp_service.validate_otp(validate_request)
@@ -181,17 +168,10 @@ class UserProfileService(IUserProfileService):
         await self._user_repo.update(user)
         await self._uow.commit()
 
-        return ProfileOperationResponseDTO(
-            success=True,
-            message="Email updated successfully"
-        )
+        return ProfileOperationResponseDTO(success=True, message="Email updated successfully")
 
     async def initiate_phone_update(
-        self,
-        user_id: UUID,
-        request: UpdatePhoneRequestDTO,
-        background_tasks: BackgroundTasks,
-        deps: "Dependencies"
+        self, user_id: UUID, request: UpdatePhoneRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies"
     ) -> ProfileOperationResponseDTO:
         user = await self._user_repo.find_by_id(user_id)
         if not user:
@@ -209,7 +189,7 @@ class UserProfileService(IUserProfileService):
             session_type=SessionType.REQUEST,
             ip_address=request.ip_address or "unknown",
             device_fingerprint=request.device_fingerprint,
-            payload={"pending_phone": request.new_phone, "purpose": "phone_update"}
+            payload={"pending_phone": request.new_phone, "purpose": "phone_update"},
         )
         session = await self._session_repo.create_otp_session(session_request)
 
@@ -220,7 +200,7 @@ class UserProfileService(IUserProfileService):
             delivery_method=OtpDeliveryMethod.WHATSAPP,
             contact=request.new_phone,
             device_fingerprint=request.device_fingerprint,
-            ip_address=request.ip_address or "unknown"
+            ip_address=request.ip_address or "unknown",
         )
 
         otp_response = await self._otp_service.send_otp(otp_request, background_tasks, deps)
@@ -229,7 +209,7 @@ class UserProfileService(IUserProfileService):
             success=True,
             message="Verification code sent to new phone number",
             session_id=session.id,
-            expires_at=otp_response.expires_at
+            expires_at=otp_response.expires_at,
         )
 
     async def verify_phone_update(
@@ -247,10 +227,7 @@ class UserProfileService(IUserProfileService):
             raise ValueError("No pending phone update found")
 
         validate_request = ValidateOtpRequestDTO(
-            user_id=user_id,
-            session_id=request.session_id,
-            otp_code=request.otp_code,
-            purpose=OtpPurpose.PHONE_UPDATE
+            user_id=user_id, session_id=request.session_id, otp_code=request.otp_code, purpose=OtpPurpose.PHONE_UPDATE
         )
 
         validation_result = await self._otp_service.validate_otp(validate_request)
@@ -267,14 +244,9 @@ class UserProfileService(IUserProfileService):
         await self._user_repo.update(user)
         await self._uow.commit()
 
-        return ProfileOperationResponseDTO(
-            success=True,
-            message="Phone number updated successfully"
-        )
+        return ProfileOperationResponseDTO(success=True, message="Phone number updated successfully")
 
-    async def change_password(
-        self, user_id: UUID, request: ChangePasswordRequestDTO
-    ) -> ProfileOperationResponseDTO:
+    async def change_password(self, user_id: UUID, request: ChangePasswordRequestDTO) -> ProfileOperationResponseDTO:
         user = await self._user_repo.find_by_id(user_id)
         if not user:
             raise ValueError("User not found")
@@ -282,15 +254,14 @@ class UserProfileService(IUserProfileService):
         if not user.is_active:
             raise ValueError("User account is not active")
 
-        is_valid = await self._hasher.verify_password(
-            request.old_password.get_secret_value(),
-            user.password
+        is_valid = await asyncio.to_thread(
+            self._hasher.verify_password, request.old_password.get_secret_value(), user.password
         )
         if not is_valid:
             raise ValueError("Current password is incorrect")
 
-        new_hashed_password = await self._hasher.hash_password(
-            request.new_password.get_secret_value()
+        new_hashed_password = await asyncio.to_thread(
+            self._hasher.hash_password, request.new_password.get_secret_value()
         )
 
         now = self._datetime.now_utc()
@@ -301,21 +272,15 @@ class UserProfileService(IUserProfileService):
 
         logger.info("Password changed", user_id=str(user_id))
 
-        return ProfileOperationResponseDTO(
-            success=True,
-            message="Password changed successfully"
-        )
+        return ProfileOperationResponseDTO(success=True, message="Password changed successfully")
 
-    async def delete_account(
-        self, user_id: UUID, request: DeleteAccountRequestDTO
-    ) -> ProfileOperationResponseDTO:
+    async def delete_account(self, user_id: UUID, request: DeleteAccountRequestDTO) -> ProfileOperationResponseDTO:
         user = await self._user_repo.find_by_id(user_id)
         if not user:
             raise ValueError("User not found")
 
-        is_valid = await self._hasher.verify_password(
-            request.confirm_password.get_secret_value(),
-            user.password
+        is_valid = await asyncio.to_thread(
+            self._hasher.verify_password, request.confirm_password.get_secret_value(), user.password
         )
         if not is_valid:
             raise ValueError("Password is incorrect")
@@ -328,7 +293,4 @@ class UserProfileService(IUserProfileService):
 
         logger.info("Account deleted", user_id=str(user_id), reason=request.reason)
 
-        return ProfileOperationResponseDTO(
-            success=True,
-            message="Account deleted successfully"
-        )
+        return ProfileOperationResponseDTO(success=True, message="Account deleted successfully")
