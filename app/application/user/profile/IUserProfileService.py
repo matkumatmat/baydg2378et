@@ -10,7 +10,7 @@ from app.application.user.profile.ProfileDTO import (
     VerifyPhoneUpdateRequestDTO,
     ChangePasswordRequestDTO,
     DeleteAccountRequestDTO,
-    ProfileOperationResponseDTO
+    ProfileOperationResponseDTO,
 )
 from typing import TYPE_CHECKING
 
@@ -31,11 +31,7 @@ class IUserProfileService(ABC):
 
     @abstractmethod
     async def initiate_email_update(
-        self,
-        user_id: UUID,
-        request: UpdateEmailRequestDTO,
-        background_tasks: BackgroundTasks,
-        deps: "Dependencies"
+        self, user_id: UUID, request: UpdateEmailRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies"
     ) -> ProfileOperationResponseDTO:
         pass
 
@@ -47,11 +43,7 @@ class IUserProfileService(ABC):
 
     @abstractmethod
     async def initiate_phone_update(
-        self,
-        user_id: UUID,
-        request: UpdatePhoneRequestDTO,
-        background_tasks: BackgroundTasks,
-        deps: "Dependencies"
+        self, user_id: UUID, request: UpdatePhoneRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies"
     ) -> ProfileOperationResponseDTO:
         pass
 
@@ -62,13 +54,9 @@ class IUserProfileService(ABC):
         pass
 
     @abstractmethod
-    async def change_password(
-        self, user_id: UUID, request: ChangePasswordRequestDTO
-    ) -> ProfileOperationResponseDTO:
+    async def change_password(self, user_id: UUID, request: ChangePasswordRequestDTO) -> ProfileOperationResponseDTO:
         pass
 
     @abstractmethod
-    async def delete_account(
-        self, user_id: UUID, request: DeleteAccountRequestDTO
-    ) -> ProfileOperationResponseDTO:
+    async def delete_account(self, user_id: UUID, request: DeleteAccountRequestDTO) -> ProfileOperationResponseDTO:
         pass

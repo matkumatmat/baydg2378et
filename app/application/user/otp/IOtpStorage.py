@@ -55,7 +55,5 @@ class IOtpStorage(ABC):
         pass
 
     @abstractmethod
-    async def get_otp_by_fingerprint_rate_limit(
-        self, device_fingerprint: str, time_window_seconds: int
-    ) -> int:
+    async def get_otp_by_fingerprint_rate_limit(self, device_fingerprint: str, time_window_seconds: int) -> int:
         pass

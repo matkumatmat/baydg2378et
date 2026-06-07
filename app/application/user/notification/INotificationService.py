@@ -24,37 +24,25 @@ class INotificationService(ABC):
         pass
 
     @abstractmethod
-    async def send_whatsapp(
-        self, request: SendWhatsAppRequestDTO
-    ) -> NotificationResponseDTO:
+    async def send_whatsapp(self, request: SendWhatsAppRequestDTO) -> NotificationResponseDTO:
         pass
 
     @abstractmethod
-    async def send_otp_email(
-        self, request: SendOtpEmailRequestDTO
-    ) -> NotificationResponseDTO:
+    async def send_otp_email(self, request: SendOtpEmailRequestDTO) -> NotificationResponseDTO:
         pass
 
     @abstractmethod
-    async def send_otp_sms(
-        self, request: SendOtpSmsRequestDTO
-    ) -> NotificationResponseDTO:
+    async def send_otp_sms(self, request: SendOtpSmsRequestDTO) -> NotificationResponseDTO:
         pass
 
     @abstractmethod
-    async def send_otp_whatsapp(
-        self, request: SendOtpWhatsAppRequestDTO
-    ) -> NotificationResponseDTO:
+    async def send_otp_whatsapp(self, request: SendOtpWhatsAppRequestDTO) -> NotificationResponseDTO:
         pass
 
     @abstractmethod
-    async def send_marketing_email(
-        self, request: SendMarketingEmailRequestDTO
-    ) -> NotificationResponseDTO:
+    async def send_marketing_email(self, request: SendMarketingEmailRequestDTO) -> NotificationResponseDTO:
         pass
 
     @abstractmethod
-    async def send_bulk_email(
-        self, request: SendBulkEmailRequestDTO
-    ) -> BulkNotificationResponseDTO:
+    async def send_bulk_email(self, request: SendBulkEmailRequestDTO) -> BulkNotificationResponseDTO:
         pass
