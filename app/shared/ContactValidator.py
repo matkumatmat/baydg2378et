@@ -4,8 +4,8 @@ from app.domain.ValueObjects import AuthProviderType
 
 
 class ContactTypeDetector:
-    EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
-    PHONE_REGEX = re.compile(r'^\+?[0-9]{10,15}$')
+    EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+    PHONE_REGEX = re.compile(r"^\+?[0-9]{10,15}$")
 
     @staticmethod
     def detect(contact: str) -> AuthProviderType | None:
@@ -30,12 +30,12 @@ class ContactTypeDetector:
     @staticmethod
     def normalize_phone(phone: str) -> str:
         phone = phone.strip()
-        phone = re.sub(r'\D', '', phone)
+        phone = re.sub(r"\D", "", phone)
 
-        if phone.startswith('0'):
-            phone = '62' + phone[1:]
-        elif not phone.startswith('62'):
-            phone = '62' + phone
+        if phone.startswith("0"):
+            phone = "62" + phone[1:]
+        elif not phone.startswith("62"):
+            phone = "62" + phone
 
         return phone
 

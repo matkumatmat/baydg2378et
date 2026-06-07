@@ -6,13 +6,9 @@ from app.application.utils.DateTime import DateTimeProtocol
 
 logger = structlog.get_logger()
 
+
 class SessionLookupService(ISessionRepository):
-    def __init__(
-        self,
-        redis_repo: ISessionRepository,
-        db_repo: ISessionRepository,
-        datetime_utils: DateTimeProtocol
-    ):
+    def __init__(self, redis_repo: ISessionRepository, db_repo: ISessionRepository, datetime_utils: DateTimeProtocol):
         self._redis = redis_repo
         self._db = db_repo
         self._datetime = datetime_utils

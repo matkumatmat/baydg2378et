@@ -1,17 +1,12 @@
-from datetime import datetime, timedelta
-from uuid import uuid4
+from datetime import timedelta
 
 import pytest
-
-from app.domain.factory.object.ValueObject import QuotaResetPeriod
 
 
 @pytest.mark.integration
 class TestQuotaAndRateLimit:
     @pytest.mark.asyncio
-    async def test_quota_check_returns_available_when_under_limit(
-        self, mock_quota_repository, test_quota_usage
-    ):
+    async def test_quota_check_returns_available_when_under_limit(self, mock_quota_repository, test_quota_usage):
         test_quota_usage.current_usage = 10
         test_quota_usage.quota_limit = 50
         mock_quota_repository.find_by_user_and_service.return_value = test_quota_usage
@@ -25,9 +20,7 @@ class TestQuotaAndRateLimit:
         assert quota.get_remaining_quota() == 40
 
     @pytest.mark.asyncio
-    async def test_quota_check_returns_exhausted_when_at_limit(
-        self, mock_quota_repository, test_quota_usage
-    ):
+    async def test_quota_check_returns_exhausted_when_at_limit(self, mock_quota_repository, test_quota_usage):
         test_quota_usage.current_usage = 50
         test_quota_usage.quota_limit = 50
         mock_quota_repository.find_by_user_and_service.return_value = test_quota_usage
@@ -41,9 +34,7 @@ class TestQuotaAndRateLimit:
         assert quota.get_remaining_quota() == 0
 
     @pytest.mark.asyncio
-    async def test_quota_increment_increases_current_usage(
-        self, mock_quota_repository, test_quota_usage
-    ):
+    async def test_quota_increment_increases_current_usage(self, mock_quota_repository, test_quota_usage):
         initial_usage = test_quota_usage.current_usage
 
         test_quota_usage.increment_usage(5)
@@ -53,9 +44,7 @@ class TestQuotaAndRateLimit:
         mock_quota_repository.update.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_quota_resets_when_period_expires(
-        self, mock_quota_repository, test_quota_usage, mock_datetime
-    ):
+    async def test_quota_resets_when_period_expires(self, mock_quota_repository, test_quota_usage, mock_datetime):
         test_quota_usage.current_usage = 45
         test_quota_usage.reset_at = mock_datetime - timedelta(hours=1)
 
@@ -127,9 +116,7 @@ class TestQuotaAndRateLimit:
         assert test_rate_limit_tracker.window_start == mock_datetime
 
     @pytest.mark.asyncio
-    async def test_rate_limit_returns_retry_after_seconds_when_limited(
-        self, test_rate_limit_tracker, mock_datetime
-    ):
+    async def test_rate_limit_returns_retry_after_seconds_when_limited(self, test_rate_limit_tracker, mock_datetime):
         test_rate_limit_tracker.current_requests = 10
         test_rate_limit_tracker.max_requests = 10
         test_rate_limit_tracker.window_start = mock_datetime - timedelta(seconds=30)
@@ -140,9 +127,7 @@ class TestQuotaAndRateLimit:
         assert retry_after == 30
 
     @pytest.mark.asyncio
-    async def test_quota_usage_percentage_calculated_correctly(
-        self, test_quota_usage
-    ):
+    async def test_quota_usage_percentage_calculated_correctly(self, test_quota_usage):
         test_quota_usage.current_usage = 25
         test_quota_usage.quota_limit = 100
 
@@ -151,15 +136,11 @@ class TestQuotaAndRateLimit:
         assert percentage == 25.0
 
     @pytest.mark.asyncio
-    async def test_rate_limit_with_fingerprint_prevents_dos_attacks(
-        self, mock_otp_storage
-    ):
+    async def test_rate_limit_with_fingerprint_prevents_dos_attacks(self, mock_otp_storage):
         device_fingerprint = "fp_attacker"
         max_attempts = 5
         mock_otp_storage.get_otp_by_fingerprint_rate_limit.return_value = 10
 
-        rate_limit_count = await mock_otp_storage.get_otp_by_fingerprint_rate_limit(
-            device_fingerprint, 3600
-        )
+        rate_limit_count = await mock_otp_storage.get_otp_by_fingerprint_rate_limit(device_fingerprint, 3600)
 
         assert rate_limit_count > max_attempts

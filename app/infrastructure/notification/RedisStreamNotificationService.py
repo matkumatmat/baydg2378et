@@ -21,6 +21,7 @@ from app.application.utils.UuidGenerator import UuidGenerator
 
 logger = structlog.get_logger()
 
+
 class RedisStreamNotificationService(INotificationService):
     def __init__(self, redis_client: Redis, stream_key: str = "events:notifications"):
         self._redis = redis_client
@@ -32,8 +33,8 @@ class RedisStreamNotificationService(INotificationService):
         event = {
             "id": str(notification_id),
             "type": event_type,
-            "payload": json.dumps(payload), # Serialize payload to string
-            "created_at": datetime.now(UTC).isoformat()
+            "payload": json.dumps(payload),  # Serialize payload to string
+            "created_at": datetime.now(UTC).isoformat(),
         }
         await self._redis.xadd(self._stream_key, event)
         logger.info(f"Published notification event: {event_type}", notification_id=str(notification_id))
@@ -77,21 +78,18 @@ class RedisStreamNotificationService(INotificationService):
                 "recipient": recipient,
                 "subject": request.subject,
                 "body_html": request.body_html,
-                "body_text": request.body_text
+                "body_text": request.body_text,
             }
             notification_id = await self._publish("send_email", single_payload)
             notification_ids.append(notification_id)
 
         return BulkNotificationResponseDTO(
-            total_sent=len(request.recipients), # Sent to queue
+            total_sent=len(request.recipients),  # Sent to queue
             total_failed=0,
-            notification_ids=notification_ids
+            notification_ids=notification_ids,
         )
 
     def _create_response(self, notification_id: UUID, provider: str) -> NotificationResponseDTO:
         return NotificationResponseDTO(
-            notification_id=notification_id,
-            status="queued",
-            provider=provider,
-            sent_at=datetime.now(UTC)
+            notification_id=notification_id, status="queued", provider=provider, sent_at=datetime.now(UTC)
         )

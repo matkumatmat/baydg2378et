@@ -1,19 +1,23 @@
 from enum import Enum
 
+
 class EnvirontmentType(str, Enum):
     DEVELOPMENT = "development"
     PRODUCTION = "production"
+
 
 class SessionStatus(str, Enum):
     ACTIVE = "active"
     EXPIRED = "expired"
     REVOKED = "revoked"
 
+
 class SessionType(str, Enum):
     AUTHENTICATED = "authenticated"
     ANONYMOUS = "anonymous"
     SERVICE = "service"
     REQUEST = "request"
+
 
 class AuthProviderType(str, Enum):
     EMAIL = "email"
@@ -27,6 +31,7 @@ class BillingCycle(str, Enum):
     LIFETIME = "lifetime"
     CUSTOM = "custom"
 
+
 class PaymentStatus(str, Enum):
     PENDING = "pending"
     PROCESSING = "processing"
@@ -35,15 +40,18 @@ class PaymentStatus(str, Enum):
     CANCELLED = "cancelled"
     REFUNDED = "refunded"
 
+
 class ServiceStatus(str, Enum):
     ACTIVE = "active"
     INACTIVE = "inactive"
     DEPRECATED = "deprecated"
 
+
 class ServiceTier(str, Enum):
     STANDARD = "standard"
     PREMIUM = "premium"
     ENTERPRISE = "enterprise"
+
 
 class UserPlanStatus(str, Enum):
     ACTIVE = "active"
@@ -102,6 +110,7 @@ class QuotaResetPeriod(str, Enum):
     MONTHLY = "monthly"
     YEARLY = "yearly"
     LIFETIME = "lifetime"
+
 
 class OtpOperation(str, Enum):
     SEND = "send_otp"

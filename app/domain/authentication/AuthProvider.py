@@ -38,4 +38,3 @@ class AuthProvider:
 
     def is_primary_provider(self) -> bool:
         return self.is_primary
-

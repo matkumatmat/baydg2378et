@@ -34,32 +34,19 @@ class SessionFactory:
     ) -> tuple[Session, AuthenticationResponseDTO]:
         session_id = self.uuid_generator.generate()
 
-        access_token_payload = {
-            "user_id": str(user_id),
-            "session_id": str(session_id),
-            "type": "access"
-        }
+        access_token_payload = {"user_id": str(user_id), "session_id": str(session_id), "type": "access"}
         access_token = self.token_generator.generate(
-            access_token_payload,
-            expires_delta=self.token_policy.get_access_token_expiry()
+            access_token_payload, expires_delta=self.token_policy.get_access_token_expiry()
         )
 
-        refresh_token_payload = {
-            "user_id": str(user_id),
-            "session_id": str(session_id),
-            "type": "refresh"
-        }
+        refresh_token_payload = {"user_id": str(user_id), "session_id": str(session_id), "type": "refresh"}
         refresh_token = self.token_generator.generate(
-            refresh_token_payload,
-            expires_delta=self.token_policy.get_refresh_token_expiry()
+            refresh_token_payload, expires_delta=self.token_policy.get_refresh_token_expiry()
         )
 
         refresh_token_hash = self.salter.hash_password(refresh_token)
 
-        expires_at = self.datetime_converter.add_timedelta(
-            current_time,
-            self.token_policy.get_refresh_token_expiry()
-        )
+        expires_at = self.datetime_converter.add_timedelta(current_time, self.token_policy.get_refresh_token_expiry())
 
         session = Session(
             id=session_id,
