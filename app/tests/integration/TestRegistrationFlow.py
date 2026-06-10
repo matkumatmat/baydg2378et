@@ -9,9 +9,7 @@ import pytest
 @pytest.mark.integration
 class TestRegistrationFlow:
     @pytest.mark.asyncio
-    async def test_registration_with_email_creates_session_with_purpose_register(
-        self, mock_session_storage
-    ):
+    async def test_registration_with_email_creates_session_with_purpose_register(self, mock_session_storage):
         session_id = uuid4()
         mock_session_storage.create_session.return_value = session_id
 
@@ -32,9 +30,7 @@ class TestRegistrationFlow:
         mock_session_storage.create_session.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_registration_with_phone_creates_session_with_purpose_register(
-        self, mock_session_storage
-    ):
+    async def test_registration_with_phone_creates_session_with_purpose_register(self, mock_session_storage):
         session_id = uuid4()
         mock_session_storage.create_session.return_value = session_id
 
@@ -55,9 +51,7 @@ class TestRegistrationFlow:
         mock_session_storage.create_session.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_registration_stores_otp_in_redis_based_on_provider(
-        self, mock_otp_storage, mock_datetime
-    ):
+    async def test_registration_stores_otp_in_redis_based_on_provider(self, mock_otp_storage, mock_datetime):
         session_id = uuid4()
         otp_code = "123456"
         provider_type = "email"
@@ -78,9 +72,7 @@ class TestRegistrationFlow:
         mock_otp_storage.store_otp.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_registration_validates_otp_from_redis_storage(
-        self, mock_otp_storage
-    ):
+    async def test_registration_validates_otp_from_redis_storage(self, mock_otp_storage):
         session_id = uuid4()
         otp_code = "123456"
         mock_otp_storage.validate_otp.return_value = True
@@ -90,9 +82,7 @@ class TestRegistrationFlow:
         assert is_valid is True
 
     @pytest.mark.asyncio
-    async def test_registration_checks_otp_not_already_used(
-        self, mock_otp_storage
-    ):
+    async def test_registration_checks_otp_not_already_used(self, mock_otp_storage):
         session_id = uuid4()
         mock_otp_storage.is_otp_used.return_value = False
 
@@ -111,9 +101,7 @@ class TestRegistrationFlow:
         mock_uow.commit.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_registration_returns_authentication_response_dto(
-        self, mock_user_repository, test_user
-    ):
+    async def test_registration_returns_authentication_response_dto(self, mock_user_repository, test_user):
         mock_user_repository.find_by_id.return_value = test_user
 
         user = await mock_user_repository.find_by_id(test_user.id)
@@ -124,9 +112,7 @@ class TestRegistrationFlow:
         assert user.is_verified is True
 
     @pytest.mark.asyncio
-    async def test_registration_session_data_includes_email_and_session_id(
-        self, mock_session_storage
-    ):
+    async def test_registration_session_data_includes_email_and_session_id(self, mock_session_storage):
         session_id = uuid4()
         session_data = {
             "email": "test@example.com",
@@ -155,9 +141,7 @@ class TestRegistrationFlow:
         assert session["email"] == "test@example.com"
 
     @pytest.mark.asyncio
-    async def test_registration_default_provider_is_phone_when_none_specified(
-        self, mock_session_storage
-    ):
+    async def test_registration_default_provider_is_phone_when_none_specified(self, mock_session_storage):
         session_id = uuid4()
         default_provider = "phone"
         phone = "+6281234567890"

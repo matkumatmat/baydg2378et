@@ -3,7 +3,12 @@ from typing import Any
 
 
 class BaseApplicationException(Exception):
-    def __init__(self, message: str, status_code: HTTPStatus = HTTPStatus.INTERNAL_SERVER_ERROR, details: dict[str, Any] | None = None):
+    def __init__(
+        self,
+        message: str,
+        status_code: HTTPStatus = HTTPStatus.INTERNAL_SERVER_ERROR,
+        details: dict[str, Any] | None = None,
+    ):
         self.message = message
         self.status_code = status_code
         self.details = details or {}

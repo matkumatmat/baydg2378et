@@ -3,8 +3,9 @@ from uuid import UUID
 from app.application.user.session_management.SessionManagementDTO import (
     SessionDetailDTO,
     SessionHistoryDTO,
-    SessionAnalyticsDTO
+    SessionAnalyticsDTO,
 )
+
 
 class IUserSessionManagement(ABC):
     @abstractmethod
@@ -16,27 +17,19 @@ class IUserSessionManagement(ABC):
         pass
 
     @abstractmethod
-    async def get_user_sessions(
-        self, user_id: UUID, active_only: bool = True
-    ) -> list[SessionDetailDTO]:
+    async def get_user_sessions(self, user_id: UUID, active_only: bool = True) -> list[SessionDetailDTO]:
         pass
 
     @abstractmethod
-    async def get_session_detail(
-        self, session_id: UUID, user_id: UUID
-    ) -> SessionDetailDTO:
+    async def get_session_detail(self, session_id: UUID, user_id: UUID) -> SessionDetailDTO:
         pass
 
     @abstractmethod
-    async def revoke_all_except_current(
-        self, user_id: UUID, current_session_id: UUID
-    ) -> int:
+    async def revoke_all_except_current(self, user_id: UUID, current_session_id: UUID) -> int:
         pass
 
     @abstractmethod
-    async def get_session_history(
-        self, user_id: UUID, limit: int = 50, offset: int = 0
-    ) -> list[SessionHistoryDTO]:
+    async def get_session_history(self, user_id: UUID, limit: int = 50, offset: int = 0) -> list[SessionHistoryDTO]:
         pass
 
     @abstractmethod

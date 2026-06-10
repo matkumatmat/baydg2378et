@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from pydantic import alias_generators
 from pydantic import ConfigDict
 
+
 class BaseDTO(BaseModel):
     model_config = ConfigDict(
         alias_generator=alias_generators.to_camel,
@@ -15,6 +16,7 @@ class BaseDTO(BaseModel):
         strict=True,
         frozen=True,
     )
+
 
 class OtpDTO(BaseDTO):
     otp_code: str = Field(..., min_length=4, max_length=8)

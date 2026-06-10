@@ -12,11 +12,9 @@ from app.shared.Exceptions import DecryptionException, EncryptionException
 
 
 class SalterProtocol(Protocol):
-    def hash_password(self, password: str) -> str:
-        ...
+    def hash_password(self, password: str) -> str: ...
 
-    def verify_password(self, password: str, hashed_password: str) -> bool:
-        ...
+    def verify_password(self, password: str, hashed_password: str) -> bool: ...
 
 
 class ISalter(ABC):
@@ -35,7 +33,7 @@ class Salter(ISalter):
 
     def hash_password(self, password: str) -> str:
         pwd_bytes = password.encode()
-        hashed = hashlib.pbkdf2_hmac('sha256', pwd_bytes, self._salt, 100000)
+        hashed = hashlib.pbkdf2_hmac("sha256", pwd_bytes, self._salt, 100000)
         return base64.b64encode(hashed).decode()
 
     def verify_password(self, password: str, hashed_password: str) -> bool:
@@ -43,11 +41,9 @@ class Salter(ISalter):
 
 
 class EncryptorProtocol(Protocol):
-    def encrypt(self, data: str) -> str:
-        ...
+    def encrypt(self, data: str) -> str: ...
 
-    def decrypt(self, encrypted_data: str) -> str:
-        ...
+    def decrypt(self, encrypted_data: str) -> str: ...
 
 
 class IEncryptor(ABC):
@@ -91,11 +87,7 @@ class EncryptionKeyGenerator:
     @staticmethod
     def derive_key_from_password(password: str, salt: str) -> str:
         kdf = PBKDF2HMAC(
-            algorithm=hashes.SHA256(),
-            length=32,
-            salt=salt.encode(),
-            iterations=100000,
-            backend=default_backend()
+            algorithm=hashes.SHA256(), length=32, salt=salt.encode(), iterations=100000, backend=default_backend()
         )
         key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
         return key.decode()

@@ -31,17 +31,11 @@ class OtpCodeFactory:
         purpose: OtpPurpose,
         current_time: datetime,
     ) -> tuple[OtpCode, str]:
-        raw_code = ''.join(
-            secrets.choice(string.digits)
-            for _ in range(self.otp_policy.get_code_length())
-        )
+        raw_code = "".join(secrets.choice(string.digits) for _ in range(self.otp_policy.get_code_length()))
 
         code_hash = self.salter.hash_password(raw_code)
 
-        expires_at = self.datetime_converter.add_timedelta(
-            current_time,
-            self.otp_policy.get_expiry_timedelta()
-        )
+        expires_at = self.datetime_converter.add_timedelta(current_time, self.otp_policy.get_expiry_timedelta())
 
         otp_entity = OtpCode(
             id=self.uuid_generator.generate(),
@@ -56,7 +50,7 @@ class OtpCodeFactory:
             is_used=False,
             used_at=None,
             created_at=current_time,
-            identifier=None
+            identifier=None,
         )
 
         return otp_entity, raw_code

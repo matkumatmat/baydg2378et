@@ -4,6 +4,7 @@ from uuid import UUID
 
 from app.domain.factory.object.ValueObject import BillingCycle
 
+
 @dataclass
 class Plan:
     id: UUID
@@ -33,5 +34,3 @@ class Plan:
         if not self.can_process:
             return False
         return self.can_process
-
-
