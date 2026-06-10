@@ -1,18 +1,20 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4, UUID
-from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+from datetime import datetime, timedelta, UTC
 
 from app.application.user.login.UserLoginService import UserLoginService
 from app.application.user.login.LoginDTO import LoginRequestDTO, LoginResponseDTO, ValidateLoginOtpDTO
-from app.application.user.otp.OtpDTO import SendOtpRequestDTO, OtpResponseDTO, ValidateOtpRequestDTO, OtpValidationResultDTO
+from app.application.user.otp.OtpDTO import OtpValidationResultDTO
 from app.domain.session.SessionDomain import SessionDomain
-from app.domain.factory.object.ValueObject import SessionStatus, SessionType, OtpPurpose
+from app.domain.factory.object.ValueObject import SessionStatus, SessionType
+
 
 # Mocks
 class MockBackgroundTasks:
     def add_task(self, func, *args, **kwargs):
         pass
+
 
 @pytest.mark.asyncio
 async def test_initiate_login_success():
@@ -34,14 +36,11 @@ async def test_initiate_login_success():
         password_hasher=hasher,
         uuid_generator=uuid_gen,
         datetime_utils=dt_utils,
-        uow=uow
+        uow=uow,
     )
 
     request = LoginRequestDTO(
-        email="test@example.com",
-        password="password",
-        device_fingerprint="fingerprint",
-        ip_address="127.0.0.1"
+        email="test@example.com", password="password", device_fingerprint="fingerprint", ip_address="127.0.0.1"
     )
 
     mock_user = MagicMock()
@@ -55,12 +54,12 @@ async def test_initiate_login_success():
     session_id = uuid4()
     uuid_gen.generate.return_value = session_id
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     dt_utils.now_utc.return_value = now
     dt_utils.add_timedelta.side_effect = lambda dt, td: dt + td
 
     bg_tasks = MockBackgroundTasks()
-    deps = MagicMock() # Mock Dependencies
+    deps = MagicMock()  # Mock Dependencies
 
     # Act
     response = await service.initiate_login(request, bg_tasks, deps)
@@ -72,7 +71,7 @@ async def test_initiate_login_success():
 
     # Verify OTP service was NOT awaited but added to background tasks
     # (In a real mock, we'd verify bg_tasks.add_task was called, but here we just check execution flow)
-    otp_service.send_otp.assert_not_called() # Should not be called directly
+    otp_service.send_otp.assert_not_called()  # Should not be called directly
 
     user_repo.find_by_email.assert_called_once_with("test@example.com")
     session_repo.save.assert_called_once()
@@ -98,33 +97,26 @@ async def test_verify_login_success():
         password_hasher=hasher,
         uuid_generator=uuid_gen,
         datetime_utils=dt_utils,
-        uow=uow
+        uow=uow,
     )
 
     session_id = uuid4()
-    request = ValidateLoginOtpDTO(
-        session_id=session_id,
-        otp_code="123456",
-        device_fingerprint="fp"
-    )
+    request = ValidateLoginOtpDTO(session_id=session_id, otp_code="123456", device_fingerprint="fp")
 
-    otp_validation_result = OtpValidationResultDTO(
-        is_valid=True,
-        session_id=session_id
-    )
+    otp_validation_result = OtpValidationResultDTO(is_valid=True, session_id=session_id)
     otp_service.validate_otp.return_value = otp_validation_result
 
     user_id = uuid4()
     session_domain = SessionDomain(
         id=session_id,
         user_id=user_id,
-        created_at=datetime.now(timezone.utc),
-        expired_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+        created_at=datetime.now(UTC),
+        expired_at=datetime.now(UTC) + timedelta(minutes=10),
         session_type=SessionType.REQUEST,
         status=SessionStatus.ACTIVE,
         identifier="fp",
         ip_address="127.0.0.1",
-        payload={}
+        payload={},
     )
     session_repo.get_by_id.return_value = session_domain
 
@@ -141,10 +133,10 @@ async def test_verify_login_success():
         password_hasher=hasher,
         uuid_generator=uuid_gen,
         datetime_utils=dt_utils,
-        uow=uow
+        uow=uow,
     )
 
-    dt_utils.now_utc.return_value = datetime.now(timezone.utc)
+    dt_utils.now_utc.return_value = datetime.now(UTC)
     dt_utils.add_timedelta.side_effect = lambda dt, td: dt + td
 
     # Act

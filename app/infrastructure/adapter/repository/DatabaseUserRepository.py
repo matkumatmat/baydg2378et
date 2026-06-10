@@ -5,6 +5,7 @@ from app.application.user.repository.IUserRepository import IUserRepository
 from app.domain.authentication.User import User
 from app.infrastructure.orm.models.UserModel import UserModel
 
+
 class DatabaseUserRepository(IUserRepository):
     def __init__(self, session: AsyncSession):
         self._session = session
@@ -26,7 +27,7 @@ class DatabaseUserRepository(IUserRepository):
             created_at=model.created_at,
             updated_at=model.updated_at,
             deleted=model.deleted,
-            deleted_at=model.deleted_at
+            deleted_at=model.deleted_at,
         )
 
     async def find_by_id(self, user_id: UUID) -> User | None:
@@ -64,7 +65,7 @@ class DatabaseUserRepository(IUserRepository):
             created_at=user.created_at,
             updated_at=user.updated_at,
             deleted=user.deleted,
-            deleted_at=user.deleted_at
+            deleted_at=user.deleted_at,
         )
         self._session.add(model)
 

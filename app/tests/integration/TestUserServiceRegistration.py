@@ -8,9 +8,7 @@ from app.domain.factory.object.ValueObject import UserPlanStatus
 @pytest.mark.integration
 class TestUserServiceRegistration:
     @pytest.mark.asyncio
-    async def test_user_service_registration_requires_no_otp(
-        self, mock_user_repository, test_user
-    ):
+    async def test_user_service_registration_requires_no_otp(self, mock_user_repository, test_user):
         mock_user_repository.find_by_id.return_value = test_user
 
         user = await mock_user_repository.find_by_id(test_user.id)
@@ -19,9 +17,7 @@ class TestUserServiceRegistration:
         assert user.is_verified is True
 
     @pytest.mark.asyncio
-    async def test_user_service_registration_validates_user_exists(
-        self, mock_user_repository, test_user
-    ):
+    async def test_user_service_registration_validates_user_exists(self, mock_user_repository, test_user):
         mock_user_repository.find_by_id.return_value = test_user
 
         user = await mock_user_repository.find_by_id(test_user.id)
@@ -55,9 +51,7 @@ class TestUserServiceRegistration:
         assert found_service.name == service_name
 
     @pytest.mark.asyncio
-    async def test_user_service_registration_allows_all_users_access_all_services(
-        self, test_user
-    ):
+    async def test_user_service_registration_allows_all_users_access_all_services(self, test_user):
         assert test_user.is_active is True
         assert test_user.is_verified is True
 
@@ -66,7 +60,6 @@ class TestUserServiceRegistration:
         self, mock_user_repository, test_user, mock_datetime
     ):
         from app.domain.service.UserPlan import UserPlan
-        from app.domain.factory.object.ValueObject import UserPlanStatus
 
         user_plan = UserPlan(
             id=uuid4(),
@@ -87,9 +80,7 @@ class TestUserServiceRegistration:
         assert user_plan.is_active(mock_datetime) is True
 
     @pytest.mark.asyncio
-    async def test_user_service_registration_assigns_default_plan_based_on_user_type(
-        self, test_user
-    ):
+    async def test_user_service_registration_assigns_default_plan_based_on_user_type(self, test_user):
         default_plan_name = "Free"
         expected_quota_limit = 50
 
@@ -151,9 +142,36 @@ class TestUserServiceRegistration:
         from app.domain.factory.object.ValueObject import ServiceStatus, ServiceTier
 
         services = [
-            Service(id=uuid4(), name="3dbinpacking", is_active=True, created_at=mock_datetime, updated_at=mock_datetime, service_status=ServiceStatus.ACTIVE, service_tier=ServiceTier.STANDARD, service_details=None),
-            Service(id=uuid4(), name="cvmaker", is_active=True, created_at=mock_datetime, updated_at=mock_datetime, service_status=ServiceStatus.ACTIVE, service_tier=ServiceTier.STANDARD, service_details=None),
-            Service(id=uuid4(), name="jobportal", is_active=True, created_at=mock_datetime, updated_at=mock_datetime, service_status=ServiceStatus.ACTIVE, service_tier=ServiceTier.STANDARD, service_details=None),
+            Service(
+                id=uuid4(),
+                name="3dbinpacking",
+                is_active=True,
+                created_at=mock_datetime,
+                updated_at=mock_datetime,
+                service_status=ServiceStatus.ACTIVE,
+                service_tier=ServiceTier.STANDARD,
+                service_details=None,
+            ),
+            Service(
+                id=uuid4(),
+                name="cvmaker",
+                is_active=True,
+                created_at=mock_datetime,
+                updated_at=mock_datetime,
+                service_status=ServiceStatus.ACTIVE,
+                service_tier=ServiceTier.STANDARD,
+                service_details=None,
+            ),
+            Service(
+                id=uuid4(),
+                name="jobportal",
+                is_active=True,
+                created_at=mock_datetime,
+                updated_at=mock_datetime,
+                service_status=ServiceStatus.ACTIVE,
+                service_tier=ServiceTier.STANDARD,
+                service_details=None,
+            ),
         ]
 
         for service in services:

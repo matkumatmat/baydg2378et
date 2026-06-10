@@ -4,17 +4,13 @@ from app.application.user.session.ISessionRepository import ISessionRepository
 from app.application.user.session_management.SessionManagementDTO import (
     SessionDetailDTO,
     SessionHistoryDTO,
-    SessionAnalyticsDTO
+    SessionAnalyticsDTO,
 )
 from app.config.database.UnitOfWork import IUnitOfWork
-from app.domain.factory.object.ValueObject import SessionStatus
+
 
 class UserSessionManagementService(IUserSessionManagement):
-    def __init__(
-        self,
-        session_repository: ISessionRepository,
-        uow: IUnitOfWork
-    ):
+    def __init__(self, session_repository: ISessionRepository, uow: IUnitOfWork):
         self._session_repo = session_repository
         self._uow = uow
 
@@ -37,23 +33,17 @@ class UserSessionManagementService(IUserSessionManagement):
             count += 1
         return count
 
-    async def get_user_sessions(
-        self, user_id: UUID, active_only: bool = True
-    ) -> list[SessionDetailDTO]:
+    async def get_user_sessions(self, user_id: UUID, active_only: bool = True) -> list[SessionDetailDTO]:
         if active_only:
             sessions = await self._session_repo.find_active_sessions_by_user(user_id)
         else:
             sessions = await self._session_repo.find_all_sessions_by_user(
-                user_id,
-                include_revoked=True,
-                include_expired=True
+                user_id, include_revoked=True, include_expired=True
             )
 
         return [SessionDetailDTO.from_domain(s) for s in sessions]
 
-    async def get_session_detail(
-        self, session_id: UUID, user_id: UUID
-    ) -> SessionDetailDTO:
+    async def get_session_detail(self, session_id: UUID, user_id: UUID) -> SessionDetailDTO:
         session = await self._session_repo.get_by_id(session_id)
 
         if not session:
@@ -64,22 +54,14 @@ class UserSessionManagementService(IUserSessionManagement):
 
         return SessionDetailDTO.from_domain(session)
 
-    async def revoke_all_except_current(
-        self, user_id: UUID, current_session_id: UUID
-    ) -> int:
+    async def revoke_all_except_current(self, user_id: UUID, current_session_id: UUID) -> int:
         count = await self._session_repo.revoke_all_except(user_id, current_session_id)
         await self._uow.commit()
         return count
 
-    async def get_session_history(
-        self, user_id: UUID, limit: int = 50, offset: int = 0
-    ) -> list[SessionHistoryDTO]:
+    async def get_session_history(self, user_id: UUID, limit: int = 50, offset: int = 0) -> list[SessionHistoryDTO]:
         sessions = await self._session_repo.find_all_sessions_by_user(
-            user_id,
-            include_revoked=True,
-            include_expired=True,
-            limit=limit,
-            offset=offset
+            user_id, include_revoked=True, include_expired=True, limit=limit, offset=offset
         )
 
         return [SessionHistoryDTO.from_domain(s) for s in sessions]
