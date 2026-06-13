@@ -1,16 +1,18 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, UTC
 
 from app.application.user.register.UserRegistrationService import UserRegistrationService
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
-from app.application.user.otp.OtpDTO import OtpResponseDTO, ValidateOtpRequestDTO, OtpValidationResultDTO
+from app.application.user.otp.OtpDTO import OtpResponseDTO, OtpValidationResultDTO
 from app.domain.authentication.User import User
+
 
 class MockBackgroundTasks:
     def add_task(self, func, *args, **kwargs):
         pass
+
 
 class TestUserRegistrationService:
     @pytest.fixture
@@ -22,12 +24,12 @@ class TestUserRegistrationService:
             "hasher": MagicMock(),
             "uuid_gen": MagicMock(),
             "dt_utils": MagicMock(),
-            "uow": AsyncMock()
+            "uow": AsyncMock(),
         }
 
     @pytest.fixture
     def service(self, mock_deps):
-        mock_deps["dt_utils"].now_utc.return_value = datetime.now(timezone.utc)
+        mock_deps["dt_utils"].now_utc.return_value = datetime.now(UTC)
         mock_deps["dt_utils"].add_timedelta.side_effect = lambda dt, td: dt + td
         mock_deps["uuid_gen"].generate.return_value = uuid4()
 
@@ -38,7 +40,7 @@ class TestUserRegistrationService:
             password_hasher=mock_deps["hasher"],
             uuid_generator=mock_deps["uuid_gen"],
             datetime_utils=mock_deps["dt_utils"],
-            uow=mock_deps["uow"]
+            uow=mock_deps["uow"],
         )
 
     @pytest.mark.asyncio
@@ -51,16 +53,16 @@ class TestUserRegistrationService:
         request = RegisterUserRequestDTO(
             username="user",
             email="test@test.com",
-            phone="1234567890", # Valid length
-            password="password123", # Valid length
+            phone="1234567890",  # Valid length
+            password="password123",  # Valid length
             region="ID",
             company="Test",
             device_fingerprint="fp",
-            ip_address="1.1.1.1"
+            ip_address="1.1.1.1",
         )
 
         bg_tasks = MockBackgroundTasks()
-        deps = MagicMock() # Mock Dependencies
+        deps = MagicMock()  # Mock Dependencies
 
         # Act
         user_id, result_session_id = await service.execute(request, bg_tasks, deps)
@@ -79,16 +81,25 @@ class TestUserRegistrationService:
         # Arrange
         # Fix User init arguments based on error
         mock_deps["user_repo"].find_by_email.return_value = User(
-            id=uuid4(), username="u", email="e", phone="p", region="r", company="c",
-            password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
-            actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
+            id=uuid4(),
+            username="u",
+            email="e",
+            phone="p",
+            region="r",
+            company="c",
+            password="pw",
+            is_active=True,
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
+            actived_at=None,
+            inactived_at=None,
+            is_verified=True,
+            verified_at=None,
+            deleted=False,
+            role="USER",
         )
-        
-        request = RegisterUserRequestDTO(
-            username="user",
-            email="test@test.com",
-            password="password123"
-        )
+
+        request = RegisterUserRequestDTO(username="user", email="test@test.com", password="password123")
         bg_tasks = MockBackgroundTasks()
         deps = MagicMock()
 
@@ -102,17 +113,17 @@ class TestUserRegistrationService:
         user_id = uuid4()
         session_id = uuid4()
         otp_code = "123456"
-        
+
         mock_deps["otp_service"].validate_otp.return_value = OtpValidationResultDTO(
             is_valid=True, session_id=session_id
         )
-        
+
         mock_user = MagicMock(spec=User)
         mock_deps["user_repo"].find_by_id.return_value = mock_user
 
         # Act
         await service.verify_registration(user_id, session_id, otp_code)
-        
+
         # Assert
         mock_user.mark_verified.assert_called_once()
         mock_user.mark_active.assert_called_once()
@@ -137,9 +148,22 @@ class TestUserRegistrationService:
         # Arrange
         user_id = uuid4()
         user = User(
-            id=user_id, username="u", email="e@e.com", phone="123", region="r", company="c",
-            password="pw", is_active=False, created_at=datetime.now(), updated_at=datetime.now(),
-            actived_at=None, inactived_at=None, is_verified=False, verified_at=None, deleted=False
+            id=user_id,
+            username="u",
+            email="e@e.com",
+            phone="123",
+            region="r",
+            company="c",
+            password="pw",
+            is_active=False,
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
+            actived_at=None,
+            inactived_at=None,
+            is_verified=False,
+            verified_at=None,
+            deleted=False,
+            role="USER",
         )
         mock_deps["user_repo"].find_by_id.return_value = user
         mock_deps["otp_service"].send_otp.return_value = OtpResponseDTO(

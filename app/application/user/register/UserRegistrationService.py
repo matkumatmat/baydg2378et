@@ -1,6 +1,6 @@
 import asyncio
 from uuid import UUID
-from datetime import datetime, timedelta
+from datetime import timedelta
 from fastapi import BackgroundTasks
 
 from app.application.utils.Cryptography import ISalter
@@ -15,16 +15,16 @@ from app.application.user.repository.IUserRepository import IUserRepository
 
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import SendOtpRequestDTO, ValidateOtpRequestDTO, OtpResponseDTO
-from app.application.user.session.SessionDTO import CreateOtpSessionRequestDTO
 
 from app.domain.authentication.User import User
-from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType, SessionStatus
+from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, SessionStatus
 from typing import TYPE_CHECKING
 from app.domain.session.SessionDomain import SessionDomain
 from app.config.database.UnitOfWork import IUnitOfWork
 
 if TYPE_CHECKING:
     from app.infrastructure.dependencies import Dependencies
+
 
 class UserRegistrationService(IRegisterUser):
     def __init__(
@@ -50,7 +50,7 @@ class UserRegistrationService(IRegisterUser):
         request: RegisterUserRequestDTO,
         background_tasks: BackgroundTasks,
         deps: "Dependencies",
-        correlation_id: UUID | None = None
+        correlation_id: UUID | None = None,
     ) -> tuple[UUID, UUID]:  # RETURN: (user_id, session_id)
         # Validate unique constraints
         if request.email:
@@ -65,8 +65,7 @@ class UserRegistrationService(IRegisterUser):
 
         # Hash password
         hashed_password = await asyncio.to_thread(
-            self._password_hasher.hash_password,
-            request.password.get_secret_value()
+            self._password_hasher.hash_password, request.password.get_secret_value()
         )
 
         # Create user
@@ -89,7 +88,8 @@ class UserRegistrationService(IRegisterUser):
             created_at=now,
             updated_at=now,
             deleted=False,
-            deleted_at=None
+            deleted_at=None,
+            role="USER",
         )
 
         async with self._uow:
@@ -99,7 +99,7 @@ class UserRegistrationService(IRegisterUser):
             # Determine OTP delivery method
             provider_type = "email" if request.email else "phone"
             provider_value = request.email if request.email else request.phone
-            
+
             if not provider_value:
                 raise ValueError("Either email or phone must be provided for OTP verification")
 
@@ -119,8 +119,8 @@ class UserRegistrationService(IRegisterUser):
                 payload={
                     "provider_type": provider_type,
                     "provider_value": provider_value,
-                    "purpose": OtpPurpose.REGISTRATION.value
-                }
+                    "purpose": OtpPurpose.REGISTRATION.value,
+                },
             )
 
             # Save Session to Redis & DB (via SessionLookupService which implements ISessionRepository)
@@ -135,7 +135,7 @@ class UserRegistrationService(IRegisterUser):
                 ip_address=request.ip_address,
                 user_agent=None,
                 user_id=new_user_id,
-                session_id=session_id # Pass the existing session_id
+                session_id=session_id,  # Pass the existing session_id
             )
 
             await self._uow.commit()
@@ -143,21 +143,15 @@ class UserRegistrationService(IRegisterUser):
         # 3. Send OTP (Outside transaction via Background Tasks)
         # We pass 'deps' so the background task can create its own DB session
         background_tasks.add_task(send_otp_background_task, deps, otp_request)
-            
+
         return new_user_id, session_id
 
     async def verify_registration(
-        self,
-        user_id: UUID,
-        session_id: UUID,
-        otp_code: str,
-        device_fingerprint: str | None = None
+        self, user_id: UUID, session_id: UUID, otp_code: str, device_fingerprint: str | None = None
     ) -> None:
         # Validate OTP
         otp_request = ValidateOtpRequestDTO(
-            session_id=session_id,
-            otp_code=otp_code,
-            device_fingerprint=device_fingerprint
+            session_id=session_id, otp_code=otp_code, device_fingerprint=device_fingerprint
         )
 
         validation_result = await self._otp_service.validate_otp(otp_request)
@@ -177,7 +171,7 @@ class UserRegistrationService(IRegisterUser):
             user.mark_active(now)
 
             # Update user
-            if hasattr(self._user_repository, 'update'):
+            if hasattr(self._user_repository, "update"):
                 await self._user_repository.update(user)
             else:
                 await self._user_repository.save(user)
@@ -191,11 +185,7 @@ class UserRegistrationService(IRegisterUser):
             await self._uow.commit()
 
     async def resend_verification_otp(
-        self,
-        user_id: UUID,
-        via: str,
-        device_fingerprint: str | None = None,
-        ip_address: str | None = None
+        self, user_id: UUID, via: str, device_fingerprint: str | None = None, ip_address: str | None = None
     ) -> OtpResponseDTO:
         async with self._uow:
             # Get user
@@ -247,8 +237,8 @@ class UserRegistrationService(IRegisterUser):
                     "provider_type": provider_type,
                     "provider_value": provider_value,
                     "purpose": OtpPurpose.REGISTRATION.value,
-                    "is_resend": True
-                }
+                    "is_resend": True,
+                },
             )
             await self._session_repository.save(session_domain)
 
@@ -261,7 +251,7 @@ class UserRegistrationService(IRegisterUser):
                 ip_address=ip_address or "0.0.0.0",
                 user_agent=None,
                 user_id=user_id,
-                session_id=session_id
+                session_id=session_id,
             )
 
             return await self._otp_service.send_otp(otp_request)

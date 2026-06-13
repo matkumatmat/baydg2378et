@@ -1,8 +1,6 @@
 import asyncio
 import sys
 from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4
-from datetime import datetime
 
 # --- MOCK MODULES ---
 mock_env_settings = MagicMock()
@@ -12,6 +10,7 @@ sys.modules["app.env"] = MagicMock()
 sys.modules["app.env.Settings"] = mock_env_settings
 
 from app.infrastructure.dependencies import Dependencies
+
 
 # --- SIMULATE DATABASE CONNECTION & SESSION ---
 class MockDbConnection:
@@ -42,6 +41,7 @@ class MockDbConnection:
     async def _rollback_session(self):
         print("    [DB] Session ROLLED BACK")
 
+
 async def verify_otp_commit():
     print("\n=== Verifying Background OTP Persistence ===")
 
@@ -71,6 +71,7 @@ async def verify_otp_commit():
         print("\nPASS: Database session was COMMITTED.")
     else:
         print("\nFAIL: Database session was NOT COMMITTED.")
+
 
 if __name__ == "__main__":
     asyncio.run(verify_otp_commit())

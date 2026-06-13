@@ -1,5 +1,6 @@
 from fastapi import Request
 
+
 class NetworkUtils:
     @staticmethod
     def get_client_ip(request: Request) -> str:
