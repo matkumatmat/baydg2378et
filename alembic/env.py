@@ -10,6 +10,7 @@ from alembic import context
 # Import your Settings and Base models
 from app.env.Settings import Settings
 from app.infrastructure.orm.Base import Base
+
 # Make sure to import all models so Base.metadata populates correctly
 from app.infrastructure.orm.models import UserModel, SessionModel, OtpCodeModel
 

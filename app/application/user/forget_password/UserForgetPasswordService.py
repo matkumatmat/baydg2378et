@@ -15,7 +15,7 @@ from app.application.user.repository.IUserRepository import IUserRepository
 from app.application.user.forget_password.ForgetPasswordDTO import (
     ForgetPasswordRequestDTO,
     VerifyForgetPasswordOtpDTO,
-    ResetPasswordRequestDTO
+    ResetPasswordRequestDTO,
 )
 from app.application.user.otp.OtpDTO import SendOtpRequestDTO, ValidateOtpRequestDTO
 
@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.infrastructure.dependencies import Dependencies
+
 
 class UserForgetPasswordService:
     def __init__(
@@ -47,11 +48,8 @@ class UserForgetPasswordService:
         self._uow = uow
 
     async def initiate_forget_password(
-        self,
-        request: ForgetPasswordRequestDTO,
-        background_tasks: BackgroundTasks,
-        deps: "Dependencies"
-    ) -> tuple[UUID, UUID]: # (user_id, session_id)
+        self, request: ForgetPasswordRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies"
+    ) -> tuple[UUID, UUID]:  # (user_id, session_id)
         async with self._uow:
             user = None
             if request.email:
@@ -86,8 +84,8 @@ class UserForgetPasswordService:
                     "provider_type": provider_type,
                     "provider_value": provider_value,
                     "purpose": OtpPurpose.PASSWORD_RESET.value,
-                    "verified": False
-                }
+                    "verified": False,
+                },
             )
 
             await self._session_repository.save(session_domain)
@@ -101,7 +99,7 @@ class UserForgetPasswordService:
                 ip_address=request.ip_address,
                 user_agent=None,
                 user_id=user.id,
-                session_id=session_id
+                session_id=session_id,
             )
 
             await self._uow.commit()
@@ -111,15 +109,10 @@ class UserForgetPasswordService:
 
         return user.id, session_id
 
-    async def verify_otp(
-        self,
-        request: VerifyForgetPasswordOtpDTO
-    ) -> None:
+    async def verify_otp(self, request: VerifyForgetPasswordOtpDTO) -> None:
         # Validate OTP
         otp_validation_req = ValidateOtpRequestDTO(
-            session_id=request.session_id,
-            otp_code=request.otp_code,
-            device_fingerprint=request.device_fingerprint
+            session_id=request.session_id, otp_code=request.otp_code, device_fingerprint=request.device_fingerprint
         )
 
         result = await self._otp_service.validate_otp(otp_validation_req)
@@ -145,10 +138,7 @@ class UserForgetPasswordService:
             await self._session_repository.save(session)
             await self._uow.commit()
 
-    async def reset_password(
-        self,
-        request: ResetPasswordRequestDTO
-    ) -> None:
+    async def reset_password(self, request: ResetPasswordRequestDTO) -> None:
         async with self._uow:
             session = await self._session_repository.get_by_id(request.session_id)
             if not session:
@@ -170,8 +160,7 @@ class UserForgetPasswordService:
             # OPTIMIZATION: Async password hashing
             # CPU-intensive operation offloaded to thread
             hashed_password = await asyncio.to_thread(
-                self._password_hasher.hash_password,
-                request.new_password.get_secret_value()
+                self._password_hasher.hash_password, request.new_password.get_secret_value()
             )
 
             user.update_password(hashed_password)
@@ -180,7 +169,7 @@ class UserForgetPasswordService:
             session.status = SessionStatus.REVOKED
             await self._session_repository.save(session)
 
-            if hasattr(self._user_repository, 'update'):
+            if hasattr(self._user_repository, "update"):
                 await self._user_repository.update(user)
             else:
                 await self._user_repository.save(user)

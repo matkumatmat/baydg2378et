@@ -7,6 +7,7 @@ from app.application.user.session.ISessionRepository import ISessionRepository
 from app.domain.factory.object.ValueObject import SessionType, SessionStatus
 from app.infrastructure.orm.models.SessionModel import SessionModel
 
+
 class DatabaseSessionRepository(ISessionRepository):
     def __init__(self, db_session: AsyncSession):
         self._db_session = db_session
@@ -21,15 +22,12 @@ class DatabaseSessionRepository(ISessionRepository):
             session_type=session_domain.session_type.value,
             status=session_domain.status.value,
             user_id=session_domain.user_id,
-            payload=session_domain.payload
+            payload=session_domain.payload,
         )
         self._db_session.add(model)
 
     async def get_by_id(self, session_id: UUID) -> SessionDomain | None:
-        stmt = select(SessionModel).where(
-            SessionModel.id == session_id,
-            SessionModel._deleted_at.is_(None)
-        )
+        stmt = select(SessionModel).where(SessionModel.id == session_id, SessionModel._deleted_at.is_(None))
         result = await self._db_session.execute(stmt)
         model = result.scalar_one_or_none()
 
@@ -44,14 +42,11 @@ class DatabaseSessionRepository(ISessionRepository):
             session_type=SessionType(model.session_type),
             status=SessionStatus(model.status),
             user_id=model.user_id,
-            payload=model.payload
+            payload=model.payload,
         )
-    
+
     async def delete(self, session_id: UUID) -> None:
-        stmt = select(SessionModel).where(
-            SessionModel.id == session_id,
-            SessionModel._deleted_at.is_(None)
-        )
+        stmt = select(SessionModel).where(SessionModel.id == session_id, SessionModel._deleted_at.is_(None))
         result = await self._db_session.execute(stmt)
         model = result.scalar_one_or_none()
 

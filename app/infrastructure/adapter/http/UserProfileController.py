@@ -1,5 +1,5 @@
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from uuid import UUID
 
 from app.application.user.profile.ProfileDTO import (
@@ -11,7 +11,7 @@ from app.application.user.profile.ProfileDTO import (
     VerifyPhoneUpdateRequestDTO,
     ChangePasswordRequestDTO,
     DeleteAccountRequestDTO,
-    ProfileOperationResponseDTO
+    ProfileOperationResponseDTO,
 )
 from app.infrastructure.dependencies import Dependencies, get_global_deps
 from app.infrastructure.adapter.http.dependencies.AuthDependency import get_current_user_token_payload
@@ -22,8 +22,7 @@ logger = structlog.get_logger()
 
 @router.get("/me", response_model=UserProfileResponseDTO)
 async def get_my_profile(
-    current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    current_user_payload: dict = Depends(get_current_user_token_payload), deps: Dependencies = Depends(get_global_deps)
 ) -> UserProfileResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -42,7 +41,7 @@ async def get_my_profile(
 async def update_profile_info(
     request: UpdateProfileInfoRequestDTO,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -62,7 +61,7 @@ async def initiate_email_update(
     request: UpdateEmailRequestDTO,
     background_tasks: BackgroundTasks,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -81,7 +80,7 @@ async def initiate_email_update(
 async def verify_email_update(
     request: VerifyEmailUpdateRequestDTO,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -101,7 +100,7 @@ async def initiate_phone_update(
     request: UpdatePhoneRequestDTO,
     background_tasks: BackgroundTasks,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -120,7 +119,7 @@ async def initiate_phone_update(
 async def verify_phone_update(
     request: VerifyPhoneUpdateRequestDTO,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -139,7 +138,7 @@ async def verify_phone_update(
 async def change_password(
     request: ChangePasswordRequestDTO,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
@@ -158,7 +157,7 @@ async def change_password(
 async def delete_account(
     request: DeleteAccountRequestDTO,
     current_user_payload: dict = Depends(get_current_user_token_payload),
-    deps: Dependencies = Depends(get_global_deps)
+    deps: Dependencies = Depends(get_global_deps),
 ) -> ProfileOperationResponseDTO:
     try:
         user_id = UUID(current_user_payload.get("sub"))
