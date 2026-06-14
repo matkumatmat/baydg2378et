@@ -4,6 +4,7 @@ from app.infrastructure.orm.Base import Base
 from datetime import datetime
 from uuid import UUID
 
+
 class UserModel(Base):
     __tablename__ = "users"
 

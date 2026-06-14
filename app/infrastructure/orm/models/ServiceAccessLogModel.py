@@ -23,7 +23,7 @@ class ServiceAccessLogModel(Base):
     accessed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
 
     __table_args__ = (
-        Index('ix_user_accessed', 'user_id', 'accessed_at'),
-        Index('ix_service_accessed', 'service_id', 'accessed_at'),
-        Index('ix_service_status', 'service_id', 'status_code'),
+        Index("ix_user_accessed", "user_id", "accessed_at"),
+        Index("ix_service_accessed", "service_id", "accessed_at"),
+        Index("ix_service_status", "service_id", "status_code"),
     )

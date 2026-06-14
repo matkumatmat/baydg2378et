@@ -2,7 +2,6 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.domain.access.QuotaUsage import QuotaUsage
 from app.domain.factory.object.ValueObject import QuotaResetPeriod
 
 

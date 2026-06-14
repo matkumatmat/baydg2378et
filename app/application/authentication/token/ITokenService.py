@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from uuid import UUID
 
+
 class ITokenService(ABC):
     @abstractmethod
     def generate_access_token(self, user_id: UUID, session_id: UUID) -> str:

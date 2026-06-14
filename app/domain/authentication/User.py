@@ -2,14 +2,15 @@ from dataclasses import dataclass
 from uuid import UUID
 from datetime import datetime
 
+
 @dataclass
 class User:
     id: UUID
     username: str
     email: str
-    phone : str
-    region : str
-    company : str
+    phone: str
+    region: str
+    company: str
     password: str
     role: str
     is_active: bool
@@ -28,19 +29,19 @@ class User:
     def has_password(self) -> bool:
         return self.password is not None
 
-    def has_username(self)-> bool:
+    def has_username(self) -> bool:
         return self.username is not None
 
     def has_email(self) -> bool:
         return self.email is not None
 
-    def has_phone(self) -> bool :
+    def has_phone(self) -> bool:
         return self.phone is not None
 
-    def has_region(self) -> bool :
+    def has_region(self) -> bool:
         return self.region is not None
 
-    def has_company(self) -> bool :
+    def has_company(self) -> bool:
         return self.company is not None
 
     def mark_deleted(self, deletion_time: datetime) -> None:
@@ -90,7 +91,7 @@ class User:
         username: str | None = None,
         company: str | None = None,
         region: str | None = None,
-        updated_time: datetime | None = None
+        updated_time: datetime | None = None,
     ) -> None:
         if username is not None:
             self.username = username

@@ -1,7 +1,7 @@
 import redis
 from app.domain.factory.exception.RateLimitExceptions import TooManyRequestsException
-from redis.asyncio import Redis
 from app.domain.factory.object.ValueObject import OtpOperation
+
 
 class OtpRateLimiter:
     def __init__(self, redis_client: redis.Redis, max_requests: int = 3, window_seconds: int = 900):
@@ -23,10 +23,7 @@ class OtpRateLimiter:
             remaining_ttl = await self.redis.ttl(key)
             retry_after = remaining_ttl if remaining_ttl > 0 else self.window_seconds
             # Use string representation for limit_type
-            raise TooManyRequestsException(
-                retry_after=retry_after,
-                limit_type=operation.value.replace('_', ' ')
-            )
+            raise TooManyRequestsException(retry_after=retry_after, limit_type=operation.value.replace("_", " "))
 
     async def reset_rate_limit(self, identifier: str, operation: OtpOperation = OtpOperation.RESEND) -> None:
         key = f"{operation.value}:{identifier}"
