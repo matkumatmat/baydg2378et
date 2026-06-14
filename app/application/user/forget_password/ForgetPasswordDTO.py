@@ -1,5 +1,6 @@
 from uuid import UUID
-from pydantic import BaseModel, EmailStr, Field, field_validator, SecretStr
+from pydantic import BaseModel, EmailStr, field_validator, SecretStr
+
 
 class ForgetPasswordRequestDTO(BaseModel):
     email: EmailStr | None = None
@@ -14,10 +15,12 @@ class ForgetPasswordRequestDTO(BaseModel):
             raise ValueError("Either email or phone must be provided")
         return v
 
+
 class VerifyForgetPasswordOtpDTO(BaseModel):
     session_id: UUID
     otp_code: str
     device_fingerprint: str | None = None
+
 
 class ResetPasswordRequestDTO(BaseModel):
     session_id: UUID

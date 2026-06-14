@@ -21,9 +21,7 @@ class ISessionStorage(ABC):
         pass
 
     @abstractmethod
-    async def validate_session(
-        self, session_id: UUID, expected_purpose: str | None = None
-    ) -> bool:
+    async def validate_session(self, session_id: UUID, expected_purpose: str | None = None) -> bool:
         pass
 
     @abstractmethod
@@ -43,7 +41,5 @@ class ISessionStorage(ABC):
         pass
 
     @abstractmethod
-    async def get_session_by_fingerprint(
-        self, device_fingerprint: str, purpose: str
-    ) -> UUID | None:
+    async def get_session_by_fingerprint(self, device_fingerprint: str, purpose: str) -> UUID | None:
         pass

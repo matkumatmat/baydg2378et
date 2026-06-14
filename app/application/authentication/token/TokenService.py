@@ -1,16 +1,13 @@
 import jwt
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from uuid import UUID
 from app.application.authentication.token.ITokenService import ITokenService
 from app.env.Settings import JWTSettings
 from app.application.utils.UuidGenerator import UuidGeneratorProtocol
 
+
 class TokenService(ITokenService):
-    def __init__(
-        self,
-        jwt_settings: JWTSettings,
-        uuid_generator: UuidGeneratorProtocol
-    ):
+    def __init__(self, jwt_settings: JWTSettings, uuid_generator: UuidGeneratorProtocol):
         self._settings = jwt_settings
         self._uuid_generator = uuid_generator
 
@@ -22,7 +19,7 @@ class TokenService(ITokenService):
         # However, the ServerConfig provided doesn't have prefix/suffix fields.
         # I will assume standard JWT for now but add a unique JTI (JWT ID).
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_delta = timedelta(minutes=self._settings.access_token_expire_minutes)
         expires_at = now + expires_delta
 
@@ -32,18 +29,14 @@ class TokenService(ITokenService):
             "iat": now,
             "exp": expires_at,
             "type": "access",
-            "jti": self._uuid_generator.generate_str()
+            "jti": self._uuid_generator.generate_str(),
         }
 
-        token = jwt.encode(
-            payload,
-            self._settings.secret_key.get_secret_value(),
-            algorithm=self._settings.algorithm
-        )
+        token = jwt.encode(payload, self._settings.secret_key.get_secret_value(), algorithm=self._settings.algorithm)
         return token
 
     def generate_refresh_token(self, user_id: UUID, session_id: UUID) -> str:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_delta = timedelta(days=self._settings.refresh_token_expire_days)
         expires_at = now + expires_delta
 
@@ -53,22 +46,16 @@ class TokenService(ITokenService):
             "iat": now,
             "exp": expires_at,
             "type": "refresh",
-            "jti": self._uuid_generator.generate_str()
+            "jti": self._uuid_generator.generate_str(),
         }
 
-        token = jwt.encode(
-            payload,
-            self._settings.secret_key.get_secret_value(),
-            algorithm=self._settings.algorithm
-        )
+        token = jwt.encode(payload, self._settings.secret_key.get_secret_value(), algorithm=self._settings.algorithm)
         return token
 
     def validate_token(self, token: str) -> dict | None:
         try:
             payload = jwt.decode(
-                token,
-                self._settings.secret_key.get_secret_value(),
-                algorithms=[self._settings.algorithm]
+                token, self._settings.secret_key.get_secret_value(), algorithms=[self._settings.algorithm]
             )
             return payload
         except jwt.PyJWTError:
