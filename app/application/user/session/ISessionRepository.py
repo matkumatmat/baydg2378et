@@ -29,7 +29,7 @@ class ISessionRepository(ABC):
         include_revoked: bool = False,
         include_expired: bool = False,
         limit: int | None = None,
-        offset: int | None = None
+        offset: int | None = None,
     ) -> list[SessionDomain]:
         pass
 

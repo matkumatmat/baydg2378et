@@ -4,11 +4,9 @@ from uuid import UUID, uuid4
 
 
 class UuidGeneratorProtocol(Protocol):
-    def generate(self) -> UUID:
-        ...
+    def generate(self) -> UUID: ...
 
-    def generate_str(self) -> str:
-        ...
+    def generate_str(self) -> str: ...
 
 
 class IUuidGenerator(ABC):

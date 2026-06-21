@@ -4,6 +4,7 @@ from app.infrastructure.orm.Base import Base
 from datetime import datetime
 from uuid import UUID
 
+
 class SessionModel(Base):
     __tablename__ = "sessions"
 
@@ -26,6 +27,6 @@ class SessionModel(Base):
     _deleted_at: Mapped[datetime | None] = mapped_column("deleted_at", DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        Index('ix_sessions_user_status', 'user_id', 'status', 'deleted_at'),
-        Index('ix_sessions_user_activity', 'user_id', 'last_activity_at'),
+        Index("ix_sessions_user_status", "user_id", "status", "deleted_at"),
+        Index("ix_sessions_user_activity", "user_id", "last_activity_at"),
     )

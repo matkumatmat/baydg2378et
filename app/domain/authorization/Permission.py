@@ -16,8 +16,8 @@ class Permission:
     def get_full_name(self) -> str:
         return f"{self.action}:{self.resource}"
 
+
 @dataclass
 class PlanPermission:
     plan_id: UUID
     permission_id: UUID
-

@@ -23,9 +23,7 @@ class IOtpManagement(ABC):
         pass
 
     @abstractmethod
-    async def check_rate_limit(
-        self, device_fingerprint: str, time_window_seconds: int = 3600
-    ) -> bool:
+    async def check_rate_limit(self, device_fingerprint: str, time_window_seconds: int = 3600) -> bool:
         pass
 
     @abstractmethod

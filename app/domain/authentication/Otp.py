@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.domain.factory.object.ValueObject import OtpDeliveryMethod, OtpPurpose
 
+
 @dataclass
 class OtpCode:
     id: UUID
@@ -27,10 +28,10 @@ class OtpCode:
         self.is_used = True
         self.used_at = current_time
 
-    def is_valid(self, code_hash:str, current_time:datetime) -> bool:
+    def is_valid(self, code_hash: str, current_time: datetime) -> bool:
         return not self.is_expired(current_time) and self.code_hash == code_hash and not self.is_used
 
-    def match_target(self, target:str) -> bool:
+    def match_target(self, target: str) -> bool:
         return self.delivery_target == target
 
     def for_registration(self) -> bool:
@@ -50,16 +51,16 @@ class OtpPolicy:
     max_retries: int = 5
 
     @staticmethod
-    def default() -> 'OtpPolicy':
+    def default() -> "OtpPolicy":
         return OtpPolicy(expiry_seconds=300, code_length=6)
 
     @staticmethod
-    def from_config(expiry_seconds: int, code_length: int) -> 'OtpPolicy':
+    def from_config(expiry_seconds: int, code_length: int) -> "OtpPolicy":
         return OtpPolicy(expiry_seconds=expiry_seconds, code_length=code_length)
 
     def get_expiry_timedelta(self) -> timedelta:
         return timedelta(seconds=self.expiry_seconds)
-    
+
     def get_current_time(self) -> datetime:
         return datetime.now(UTC)
 
