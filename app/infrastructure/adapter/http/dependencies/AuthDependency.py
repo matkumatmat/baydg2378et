@@ -1,16 +1,13 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from uuid import UUID
-import jwt
 
 from app.infrastructure.dependencies import get_global_deps, Dependencies
-from app.application.authentication.token.ITokenService import ITokenService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
+
 async def get_current_user_token_payload(
-    token: str = Depends(oauth2_scheme),
-    deps: Dependencies = Depends(get_global_deps)
+    token: str = Depends(oauth2_scheme), deps: Dependencies = Depends(get_global_deps)
 ) -> dict:
     """
     Validates JWT token and returns payload (user_id, session_id).

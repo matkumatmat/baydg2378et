@@ -8,9 +8,7 @@ import pytest
 @pytest.mark.integration
 class TestLoginFlow:
     @pytest.mark.asyncio
-    async def test_login_with_email_validates_user_exists(
-        self, mock_user_repository, test_user
-    ):
+    async def test_login_with_email_validates_user_exists(self, mock_user_repository, test_user):
         email = "test@example.com"
         mock_user_repository.find_by_email.return_value = test_user
 
@@ -21,9 +19,7 @@ class TestLoginFlow:
         mock_user_repository.find_by_email.assert_called_once_with(email)
 
     @pytest.mark.asyncio
-    async def test_login_with_phone_validates_user_exists(
-        self, mock_user_repository, test_user
-    ):
+    async def test_login_with_phone_validates_user_exists(self, mock_user_repository, test_user):
         phone = "+6281234567890"
         mock_user_repository.find_by_phone.return_value = test_user
 
@@ -34,9 +30,7 @@ class TestLoginFlow:
         mock_user_repository.find_by_phone.assert_called_once_with(phone)
 
     @pytest.mark.asyncio
-    async def test_login_checks_user_can_authenticate(
-        self, test_user
-    ):
+    async def test_login_checks_user_can_authenticate(self, test_user):
         test_user.is_active = True
         test_user.deleted = False
 
@@ -45,9 +39,7 @@ class TestLoginFlow:
         assert can_auth is True
 
     @pytest.mark.asyncio
-    async def test_login_sends_otp_based_on_primary_provider(
-        self, mock_otp_storage, test_user
-    ):
+    async def test_login_sends_otp_based_on_primary_provider(self, mock_otp_storage, test_user):
         session_id = uuid4()
         primary_provider = "email" if test_user.email else "phone"
         provider_value = test_user.email or test_user.phone
@@ -66,9 +58,7 @@ class TestLoginFlow:
         mock_otp_storage.store_otp.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_login_defaults_to_phone_otp_when_no_primary_provider(
-        self, mock_otp_storage, test_user
-    ):
+    async def test_login_defaults_to_phone_otp_when_no_primary_provider(self, mock_otp_storage, test_user):
         test_user.email = None
         session_id = uuid4()
         default_provider = "phone"
@@ -87,9 +77,7 @@ class TestLoginFlow:
         mock_otp_storage.store_otp.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_login_validates_otp_from_redis(
-        self, mock_otp_storage
-    ):
+    async def test_login_validates_otp_from_redis(self, mock_otp_storage):
         session_id = uuid4()
         otp_code = "123456"
         mock_otp_storage.validate_otp.return_value = True
@@ -99,9 +87,7 @@ class TestLoginFlow:
         assert is_valid is True
 
     @pytest.mark.asyncio
-    async def test_login_creates_user_session_after_otp_validation(
-        self, mock_session_storage, test_user
-    ):
+    async def test_login_creates_user_session_after_otp_validation(self, mock_session_storage, test_user):
         session_id = uuid4()
         mock_session_storage.create_session.return_value = session_id
 
@@ -118,9 +104,7 @@ class TestLoginFlow:
         assert result_session_id == session_id
 
     @pytest.mark.asyncio
-    async def test_login_returns_authentication_response_with_tokens(
-        self, mock_session_storage, test_user
-    ):
+    async def test_login_returns_authentication_response_with_tokens(self, mock_session_storage, test_user):
         session_id = uuid4()
         access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
         session_data = {
@@ -137,9 +121,7 @@ class TestLoginFlow:
         assert session["user_id"] == str(test_user.id)
 
     @pytest.mark.asyncio
-    async def test_login_with_email_processes_email_when_payload_contains_email(
-        self, mock_user_repository, test_user
-    ):
+    async def test_login_with_email_processes_email_when_payload_contains_email(self, mock_user_repository, test_user):
         email = "test@example.com"
         mock_user_repository.find_by_email.return_value = test_user
 
@@ -149,9 +131,7 @@ class TestLoginFlow:
         assert user.email == email
 
     @pytest.mark.asyncio
-    async def test_login_with_phone_processes_phone_when_payload_contains_phone(
-        self, mock_user_repository, test_user
-    ):
+    async def test_login_with_phone_processes_phone_when_payload_contains_phone(self, mock_user_repository, test_user):
         phone = "+6281234567890"
         mock_user_repository.find_by_phone.return_value = test_user
 
@@ -161,15 +141,11 @@ class TestLoginFlow:
         assert user.phone == phone
 
     @pytest.mark.asyncio
-    async def test_login_checks_device_fingerprint_for_dos_prevention(
-        self, mock_otp_storage
-    ):
+    async def test_login_checks_device_fingerprint_for_dos_prevention(self, mock_otp_storage):
         device_fingerprint = "fp_abc123"
         max_attempts = 5
         mock_otp_storage.get_otp_by_fingerprint_rate_limit.return_value = 2
 
-        rate_limit_count = await mock_otp_storage.get_otp_by_fingerprint_rate_limit(
-            device_fingerprint, 3600
-        )
+        rate_limit_count = await mock_otp_storage.get_otp_by_fingerprint_rate_limit(device_fingerprint, 3600)
 
         assert rate_limit_count < max_attempts

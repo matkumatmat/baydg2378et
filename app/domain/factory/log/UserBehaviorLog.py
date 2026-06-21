@@ -8,11 +8,11 @@ class UserBehaviorLog:
     id: UUID
     user_id: UUID | None
     action: str
-    service_name: str | None =  None
+    service_name: str | None = None
     ip_address: str | None = None
     user_agent: str | None = None
-    device_fingerprint: str | None = None #hardcode
-    geolocation: dict[str, str] | None = None #hardcode
+    device_fingerprint: str | None = None  # hardcode
+    geolocation: dict[str, str] | None = None  # hardcode
     additional_metadata: dict[str, str | int | bool] | None = None
     created_at: datetime = datetime.now()
 

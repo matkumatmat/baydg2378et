@@ -32,8 +32,8 @@ class SessionDetailDTO(BaseDTO):
             created_at=session.created_at,
             last_activity_at=session.last_activity_at,
             expires_at=session.expired_at,
-            status=session.status.value if hasattr(session.status, 'value') else str(session.status),
-            is_current=(session.id == current_session_id) if current_session_id else False
+            status=session.status.value if hasattr(session.status, "value") else str(session.status),
+            is_current=(session.id == current_session_id) if current_session_id else False,
         )
 
     @staticmethod
@@ -54,8 +54,8 @@ class SessionDetailDTO(BaseDTO):
     def _format_location(location_data: dict | None) -> str | None:
         if not location_data:
             return None
-        city = location_data.get('city', 'Unknown')
-        country = location_data.get('country', 'Unknown')
+        city = location_data.get("city", "Unknown")
+        country = location_data.get("country", "Unknown")
         return f"{city}, {country}"
 
 
@@ -69,8 +69,10 @@ class SessionHistoryDTO(BaseDTO):
 
     @classmethod
     def from_domain(cls, session):
-        ended_at = session.revoked_at if session.revoked_at else (
-            session.expired_at if session.status.value == "expired" else None
+        ended_at = (
+            session.revoked_at
+            if session.revoked_at
+            else (session.expired_at if session.status.value == "expired" else None)
         )
         return cls(
             session_id=session.id,
@@ -78,7 +80,7 @@ class SessionHistoryDTO(BaseDTO):
             ip_address=session.ip_address,
             created_at=session.created_at,
             ended_at=ended_at,
-            status=session.status.value if hasattr(session.status, 'value') else str(session.status)
+            status=session.status.value if hasattr(session.status, "value") else str(session.status),
         )
 
 
@@ -92,11 +94,11 @@ class SessionAnalyticsDTO(BaseDTO):
     @classmethod
     def from_raw(cls, stats: dict):
         return cls(
-            total_sessions=stats.get('total_sessions', 0),
-            active_sessions=stats.get('active_sessions', 0),
-            device_breakdown=stats.get('device_breakdown', {}),
-            login_pattern=stats.get('login_pattern', {}),
-            top_locations=stats.get('top_locations', [])
+            total_sessions=stats.get("total_sessions", 0),
+            active_sessions=stats.get("active_sessions", 0),
+            device_breakdown=stats.get("device_breakdown", {}),
+            login_pattern=stats.get("login_pattern", {}),
+            top_locations=stats.get("top_locations", []),
         )
 
 

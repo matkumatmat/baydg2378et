@@ -7,6 +7,7 @@ if TYPE_CHECKING:
 
 logger = structlog.get_logger()
 
+
 async def send_otp_background_task(deps: "Dependencies", request: SendOtpRequestDTO) -> None:
     """
     Executes OTP sending within its own database session scope.

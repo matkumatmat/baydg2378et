@@ -9,17 +9,13 @@ from app.shared.Exceptions import DecryptionException, EncryptionException
 
 
 class ServiceAccessEncryptorProtocol(Protocol):
-    def encrypt_service_list(self, services: list[str], user_id: UUID) -> str:
-        ...
+    def encrypt_service_list(self, services: list[str], user_id: UUID) -> str: ...
 
-    def decrypt_service_list(self, encrypted: str, user_id: UUID) -> list[str]:
-        ...
+    def decrypt_service_list(self, encrypted: str, user_id: UUID) -> list[str]: ...
 
-    def hash_service_list(self, services: list[str], user_id: UUID) -> str:
-        ...
+    def hash_service_list(self, services: list[str], user_id: UUID) -> str: ...
 
-    def verify_service_hash(self, services: list[str], user_id: UUID, hash_value: str) -> bool:
-        ...
+    def verify_service_hash(self, services: list[str], user_id: UUID, hash_value: str) -> bool: ...
 
 
 class IServiceAccessEncryptor(ABC):
@@ -58,8 +54,7 @@ class ServiceAccessEncryptor(IServiceAccessEncryptor):
             return encrypted
         except Exception as e:
             raise EncryptionException(
-                message="Failed to encrypt service list",
-                details={"user_id": str(user_id), "error": str(e)}
+                message="Failed to encrypt service list", details={"user_id": str(user_id), "error": str(e)}
             )
 
     def decrypt_service_list(self, encrypted: str, user_id: UUID) -> list[str]:
@@ -74,8 +69,7 @@ class ServiceAccessEncryptor(IServiceAccessEncryptor):
             salt_hex, payload = parts
             if salt_hex != expected_salt.hex():
                 raise DecryptionException(
-                    message="Salt mismatch - encrypted data not for this user",
-                    details={"user_id": str(user_id)}
+                    message="Salt mismatch - encrypted data not for this user", details={"user_id": str(user_id)}
                 )
 
             services = json.loads(payload)
@@ -84,8 +78,7 @@ class ServiceAccessEncryptor(IServiceAccessEncryptor):
             raise
         except Exception as e:
             raise DecryptionException(
-                message="Failed to decrypt service list",
-                details={"user_id": str(user_id), "error": str(e)}
+                message="Failed to decrypt service list", details={"user_id": str(user_id), "error": str(e)}
             )
 
     def hash_service_list(self, services: list[str], user_id: UUID) -> str:

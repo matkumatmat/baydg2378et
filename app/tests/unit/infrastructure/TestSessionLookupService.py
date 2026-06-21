@@ -1,11 +1,12 @@
 import pytest
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 from app.application.user.session.SessionLookupService import SessionLookupService
 from app.domain.session.SessionDomain import SessionDomain
 from app.domain.factory.object.ValueObject import SessionStatus, SessionType
+
 
 class TestSessionLookupService:
     @pytest.fixture
@@ -22,11 +23,7 @@ class TestSessionLookupService:
 
     @pytest.fixture
     def lookup_service(self, mock_redis, mock_db, mock_datetime_utils):
-        return SessionLookupService(
-            redis_repo=mock_redis,
-            db_repo=mock_db,
-            datetime_utils=mock_datetime_utils
-        )
+        return SessionLookupService(redis_repo=mock_redis, db_repo=mock_db, datetime_utils=mock_datetime_utils)
 
     @pytest.mark.asyncio
     async def test_find_by_id_redis_hit(self, lookup_service, mock_redis, mock_db):
@@ -38,7 +35,7 @@ class TestSessionLookupService:
             created_at=datetime.now(UTC),
             expired_at=datetime.now(UTC),
             session_type=SessionType.REQUEST,
-            status=SessionStatus.ACTIVE
+            status=SessionStatus.ACTIVE,
         )
         mock_redis.get_by_id.return_value = expected_session
 
@@ -60,7 +57,7 @@ class TestSessionLookupService:
             created_at=datetime.now(UTC),
             expired_at=datetime.now(UTC),
             session_type=SessionType.REQUEST,
-            status=SessionStatus.ACTIVE
+            status=SessionStatus.ACTIVE,
         )
         mock_redis.get_by_id.return_value = None
         mock_db.get_by_id.return_value = expected_session
@@ -86,7 +83,7 @@ class TestSessionLookupService:
             created_at=datetime.now(UTC),
             expired_at=datetime.now(UTC),
             session_type=SessionType.REQUEST,
-            status=SessionStatus.ACTIVE
+            status=SessionStatus.ACTIVE,
         )
         mock_redis.get_by_id.return_value = None
         mock_db.get_by_id.return_value = expected_session
@@ -126,7 +123,7 @@ class TestSessionLookupService:
             created_at=datetime.now(UTC),
             expired_at=datetime.now(UTC),
             session_type=SessionType.REQUEST,
-            status=SessionStatus.ACTIVE
+            status=SessionStatus.ACTIVE,
         )
 
         # Act

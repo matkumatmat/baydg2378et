@@ -1,10 +1,8 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
-from uuid import uuid4
 
 import pytest
 
-from app.domain.payment.Payment import Payment
 from app.domain.factory.object.ValueObject import PaymentStatus
 
 

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from app.domain.factory.object.ValueObject import EnvirontmentType
 
+
 @dataclass
 class ServerConfig:
     environtment: EnvirontmentType
@@ -12,11 +13,15 @@ class ServerConfig:
 
     def is_production(self) -> bool:
         return self.environtment == EnvirontmentType.PRODUCTION
+
     def is_development(self) -> bool:
         return self.environtment == EnvirontmentType.DEVELOPMENT
+
     def is_debug_mode(self) -> bool:
         return self.debug
+
     def get_salter_key(self) -> str:
         return self.salter_key
+
     def get_allowed_origins(self) -> list[str]:
         return self.allowed_origins
