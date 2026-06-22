@@ -1,6 +1,5 @@
 import asyncio
-from uuid import UUID
-from datetime import datetime, timedelta
+from datetime import timedelta
 from fastapi import BackgroundTasks
 
 from app.application.user.login.ILoginUser import ILoginUser
@@ -23,6 +22,7 @@ from app.domain.session.SessionDomain import SessionDomain
 from app.domain.factory.object.ValueObject import SessionType, SessionStatus, OtpPurpose
 from app.application.user.otp.OtpDTO import SendOtpRequestDTO, ValidateOtpRequestDTO
 
+
 class UserLoginService(ILoginUser):
     def __init__(
         self,
@@ -33,7 +33,7 @@ class UserLoginService(ILoginUser):
         password_hasher: ISalter,
         uuid_generator: UuidGeneratorProtocol,
         datetime_utils: DateTimeProtocol,
-        uow: IUnitOfWork
+        uow: IUnitOfWork,
     ):
         self._user_repo = user_repository
         self._session_repo = session_repository
@@ -44,7 +44,9 @@ class UserLoginService(ILoginUser):
         self._datetime = datetime_utils
         self._uow = uow
 
-    async def initiate_login(self, request: LoginRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies") -> LoginResponseDTO:
+    async def initiate_login(
+        self, request: LoginRequestDTO, background_tasks: BackgroundTasks, deps: "Dependencies"
+    ) -> LoginResponseDTO:
         # 1. Identify User
         user = None
         if request.email:
@@ -61,11 +63,7 @@ class UserLoginService(ILoginUser):
         # Requirement: "send credential + otp created on redis"
         # If password is provided, we check it.
         if request.password:
-            is_valid = await asyncio.to_thread(
-                self._hasher.verify_password,
-                request.password,
-                user.password
-            )
+            is_valid = await asyncio.to_thread(self._hasher.verify_password, request.password, user.password)
             if not is_valid:
                 raise ValueError("Invalid credentials")
 
@@ -90,8 +88,8 @@ class UserLoginService(ILoginUser):
             payload={
                 "purpose": OtpPurpose.LOGIN.value,
                 "provider_type": provider_type,
-                "provider_value": provider_value
-            }
+                "provider_value": provider_value,
+            },
         )
 
         await self._session_repo.save(session)
@@ -105,7 +103,7 @@ class UserLoginService(ILoginUser):
             ip_address=request.ip_address,
             user_agent=None,
             user_id=user.id,
-            session_id=session_id
+            session_id=session_id,
         )
 
         # otp_response = await self._otp_service.send_otp(otp_request)
@@ -123,16 +121,14 @@ class UserLoginService(ILoginUser):
             session_id=session_id,
             message=f"OTP sent to {provider_value}",
             next_step="verify_otp",
-            expires_at=otp_expires_at
+            expires_at=otp_expires_at,
         )
 
     async def verify_login(self, request: ValidateLoginOtpDTO) -> LoginResponseDTO:
         # 1. Validate OTP
         validation_result = await self._otp_service.validate_otp(
             ValidateOtpRequestDTO(
-                session_id=request.session_id,
-                otp_code=request.otp_code,
-                device_fingerprint=request.device_fingerprint
+                session_id=request.session_id, otp_code=request.otp_code, device_fingerprint=request.device_fingerprint
             )
         )
 
@@ -168,5 +164,5 @@ class UserLoginService(ILoginUser):
             next_step="authenticated",
             access_token=access_token,
             refresh_token=refresh_token,
-            expires_at=session.expired_at
+            expires_at=session.expired_at,
         )
