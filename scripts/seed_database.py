@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -29,8 +29,8 @@ async def seed_plans():
                 rate_limits={"requests_per_second": 1, "burst": 2},
                 quota_limits={"api_calls_per_day": 1},
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             ),
             models.PlanModel(
                 id=uuid4(),
@@ -40,8 +40,8 @@ async def seed_plans():
                 rate_limits={"requests_per_second": 5, "burst": 10},
                 quota_limits={"api_calls_per_day": 50},
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             ),
             models.PlanModel(
                 id=uuid4(),
@@ -51,8 +51,8 @@ async def seed_plans():
                 rate_limits={"requests_per_second": 20, "burst": 50},
                 quota_limits={"api_calls_per_day": 1000},
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             ),
             models.PlanModel(
                 id=uuid4(),
@@ -62,8 +62,8 @@ async def seed_plans():
                 rate_limits={"requests_per_second": 100, "burst": 200},
                 quota_limits={"api_calls_per_day": -1},
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             )
         ]
 
@@ -87,8 +87,8 @@ async def seed_services():
                 display_name="CV Maker",
                 description="Professional CV/Resume builder service",
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             ),
             models.ServiceModel(
                 id=uuid4(),
@@ -96,8 +96,8 @@ async def seed_services():
                 display_name="Job Portal",
                 description="Job search and application management",
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             ),
             models.ServiceModel(
                 id=uuid4(),
@@ -105,8 +105,8 @@ async def seed_services():
                 display_name="3D Bin Packing",
                 description="3D bin packing optimization service",
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             ),
             models.ServiceModel(
                 id=uuid4(),
@@ -114,8 +114,8 @@ async def seed_services():
                 display_name="Media Information",
                 description="Media metadata and information service",
                 is_active=True,
-                created_at=datetime.now(timezone.utc),
-                updated_at=datetime.now(timezone.utc)
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC)
             )
         ]
 
@@ -159,7 +159,7 @@ async def seed_plan_services():
                     id=uuid4(),
                     plan_id=plan.id,
                     service_id=service.id,
-                    created_at=datetime.now(timezone.utc)
+                    created_at=datetime.now(UTC)
                 )
                 session.add(plan_service)
                 plan_services_created.append(plan_service)

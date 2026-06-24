@@ -1,11 +1,9 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.infrastructure.adapter.http.AuthenticationController import router as auth_router
 from app.infrastructure.adapter.http.UserProfileController import router as profile_router
 from app.infrastructure.dependencies import get_global_deps
-from app.env.Settings import Settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
