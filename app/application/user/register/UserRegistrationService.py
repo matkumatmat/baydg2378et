@@ -1,6 +1,7 @@
+from app.domain.factory.object.ValueObject import UserRole
 import asyncio
 from uuid import UUID
-from datetime import datetime, timedelta
+from datetime import timedelta
 from fastapi import BackgroundTasks
 
 from app.application.utils.Cryptography import ISalter
@@ -15,10 +16,9 @@ from app.application.user.repository.IUserRepository import IUserRepository
 
 from app.application.user.AuthenticationDTO import RegisterUserRequestDTO
 from app.application.user.otp.OtpDTO import SendOtpRequestDTO, ValidateOtpRequestDTO, OtpResponseDTO
-from app.application.user.session.SessionDTO import CreateOtpSessionRequestDTO
 
 from app.domain.authentication.User import User
-from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, AuthProviderType, SessionStatus
+from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, SessionStatus
 from typing import TYPE_CHECKING
 from app.domain.session.SessionDomain import SessionDomain
 from app.config.database.UnitOfWork import IUnitOfWork
@@ -78,7 +78,7 @@ class UserRegistrationService(IRegisterUser):
             username=request.username,
             email=request.email,
             phone=request.phone,
-            region=request.region,
+            region=request.region, role=UserRole.USER,
             company=request.company,
             password=hashed_password,
             is_active=False,  # User harus verifikasi OTP dulu
@@ -99,7 +99,7 @@ class UserRegistrationService(IRegisterUser):
             # Determine OTP delivery method
             provider_type = "email" if request.email else "phone"
             provider_value = request.email if request.email else request.phone
-            
+
             if not provider_value:
                 raise ValueError("Either email or phone must be provided for OTP verification")
 
@@ -143,7 +143,7 @@ class UserRegistrationService(IRegisterUser):
         # 3. Send OTP (Outside transaction via Background Tasks)
         # We pass 'deps' so the background task can create its own DB session
         background_tasks.add_task(send_otp_background_task, deps, otp_request)
-            
+
         return new_user_id, session_id
 
     async def verify_registration(

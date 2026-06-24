@@ -7,7 +7,6 @@ from app.application.user.session_management.SessionManagementDTO import (
     SessionAnalyticsDTO
 )
 from app.config.database.UnitOfWork import IUnitOfWork
-from app.domain.factory.object.ValueObject import SessionStatus
 
 class UserSessionManagementService(IUserSessionManagement):
     def __init__(

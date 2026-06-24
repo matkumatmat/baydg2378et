@@ -46,7 +46,7 @@ class DatabaseSessionRepository(ISessionRepository):
             user_id=model.user_id,
             payload=model.payload
         )
-    
+
     async def delete(self, session_id: UUID) -> None:
         stmt = select(SessionModel).where(
             SessionModel.id == session_id,
