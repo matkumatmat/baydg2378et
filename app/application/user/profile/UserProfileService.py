@@ -25,6 +25,8 @@ from app.application.utils.Cryptography import ISalter
 from app.application.utils.DateTime import DateTimeProtocol
 from app.application.utils.UuidGenerator import UuidGeneratorProtocol
 from app.config.database.UnitOfWork import IUnitOfWork
+import asyncio
+
 from app.domain.factory.object.ValueObject import OtpPurpose, SessionType, OtpDeliveryMethod
 from typing import TYPE_CHECKING
 
@@ -282,15 +284,22 @@ class UserProfileService(IUserProfileService):
         if not user.is_active:
             raise ValueError("User account is not active")
 
-        is_valid = await self._hasher.verify_password(
-            request.old_password.get_secret_value(),
-            user.password
-        )
+        try:
+            old_password_secret = request.old_password.get_secret_value()
+            is_valid = await asyncio.to_thread(
+                self._hasher.verify_password,
+                old_password_secret,
+                user.password
+            )
+        except Exception:
+            is_valid = False
         if not is_valid:
             raise ValueError("Current password is incorrect")
 
-        new_hashed_password = await self._hasher.hash_password(
-            request.new_password.get_secret_value()
+        new_password_secret = request.new_password.get_secret_value()
+        new_hashed_password = await asyncio.to_thread(
+            self._hasher.hash_password,
+            new_password_secret
         )
 
         now = self._datetime.now_utc()
@@ -313,10 +322,15 @@ class UserProfileService(IUserProfileService):
         if not user:
             raise ValueError("User not found")
 
-        is_valid = await self._hasher.verify_password(
-            request.confirm_password.get_secret_value(),
-            user.password
-        )
+        try:
+            confirm_password_secret = request.confirm_password.get_secret_value()
+            is_valid = await asyncio.to_thread(
+                self._hasher.verify_password,
+                confirm_password_secret,
+                user.password
+            )
+        except Exception:
+            is_valid = False
         if not is_valid:
             raise ValueError("Password is incorrect")
 
