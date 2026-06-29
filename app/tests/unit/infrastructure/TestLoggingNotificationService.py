@@ -68,6 +68,7 @@ class TestLoggingNotificationService:
                 "Sending OTP Email",
                 recipient="test@example.com",
                 otp_code="123456",
+                validation_url=None,
                 notification_id=str(result.notification_id)
             )
 
