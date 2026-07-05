@@ -1,13 +1,13 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4, UUID
-from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+from datetime import datetime, timedelta, UTC
 
 from app.application.user.login.UserLoginService import UserLoginService
 from app.application.user.login.LoginDTO import LoginRequestDTO, LoginResponseDTO, ValidateLoginOtpDTO
-from app.application.user.otp.OtpDTO import SendOtpRequestDTO, OtpResponseDTO, ValidateOtpRequestDTO, OtpValidationResultDTO
+from app.application.user.otp.OtpDTO import OtpValidationResultDTO
 from app.domain.session.SessionDomain import SessionDomain
-from app.domain.factory.object.ValueObject import SessionStatus, SessionType, OtpPurpose
+from app.domain.factory.object.ValueObject import SessionStatus, SessionType
 
 # Mocks
 class MockBackgroundTasks:
@@ -55,7 +55,7 @@ async def test_initiate_login_success():
     session_id = uuid4()
     uuid_gen.generate.return_value = session_id
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     dt_utils.now_utc.return_value = now
     dt_utils.add_timedelta.side_effect = lambda dt, td: dt + td
 
@@ -118,8 +118,8 @@ async def test_verify_login_success():
     session_domain = SessionDomain(
         id=session_id,
         user_id=user_id,
-        created_at=datetime.now(timezone.utc),
-        expired_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+        created_at=datetime.now(UTC),
+        expired_at=datetime.now(UTC) + timedelta(minutes=10),
         session_type=SessionType.REQUEST,
         status=SessionStatus.ACTIVE,
         identifier="fp",
@@ -144,7 +144,7 @@ async def test_verify_login_success():
         uow=uow
     )
 
-    dt_utils.now_utc.return_value = datetime.now(timezone.utc)
+    dt_utils.now_utc.return_value = datetime.now(UTC)
     dt_utils.add_timedelta.side_effect = lambda dt, td: dt + td
 
     # Act

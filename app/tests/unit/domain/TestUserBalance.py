@@ -2,7 +2,6 @@ from decimal import Decimal
 
 import pytest
 
-from app.domain.balance.UserBalance import UserBalance
 
 
 @pytest.mark.unit

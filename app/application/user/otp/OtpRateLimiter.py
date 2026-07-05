@@ -1,6 +1,5 @@
 import redis
 from app.domain.factory.exception.RateLimitExceptions import TooManyRequestsException
-from redis.asyncio import Redis
 from app.domain.factory.object.ValueObject import OtpOperation
 
 class OtpRateLimiter:

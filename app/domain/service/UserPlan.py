@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from app.domain.factory.object.ValueObject import UserPlanStatus, BillingCycle
+from app.domain.factory.object.ValueObject import UserPlanStatus
 
 @dataclass
 class UserPlan:

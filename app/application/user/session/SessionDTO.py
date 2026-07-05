@@ -3,7 +3,7 @@ from app.domain.factory.object.ValueObject import SessionType, SessionStatus, Au
 from app.application.utils.UuidGenerator import UuidGenerator
 from uuid import UUID
 from datetime import datetime
-from typing import Any, ClassVar
+from typing import Any
 
 # Pindahkan import ke sini
 from app.domain.session.SessionDomain import SessionDomain as SessionDomainClass
@@ -30,7 +30,7 @@ class CreateOtpSessionRequestDTO(BaseDTO):
         min_length=3,
         )
     user_id : UUID | None = None
-    
+
 class CreateUserSessionRequestDTO(CreateOtpSessionRequestDTO):
     user_id: UUID = Field(
         default_factory=UuidGenerator().generate,
@@ -48,7 +48,7 @@ class SessionResponseDTO(BaseDTO):
     type : SessionType
     expires_at : datetime
     is_authenticated : bool
-    
+
     @classmethod
     def from_domain(
         cls,
