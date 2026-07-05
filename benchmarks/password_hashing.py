@@ -2,7 +2,6 @@ import asyncio
 import time
 import sys
 import os
-from concurrent.futures import ThreadPoolExecutor
 
 # Add project root to sys.path
 sys.path.append(os.getcwd())
@@ -57,7 +56,7 @@ async def main():
     blocking_time = await blocking_hash_test(n_iterations)
     non_blocking_time = await non_blocking_hash_test(n_iterations)
 
-    print(f"\n--- Results ---")
+    print("\n--- Results ---")
     print(f"Blocking Total Time: {blocking_time:.4f}s")
     print(f"Non-Blocking Total Time: {non_blocking_time:.4f}s")
 

@@ -1,16 +1,15 @@
 import pytest
-from unittest.mock import AsyncMock, Mock, MagicMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
-from datetime import datetime, timezone, timedelta, UTC
+from datetime import datetime, timedelta, UTC
 
 from app.application.user.session.SessionService import SessionService
 from app.application.user.session.SessionDTO import (
     CreateOtpSessionRequestDTO,
     SessionResponseDTO
 )
-from app.domain.factory.object.ValueObject import SessionStatus, SessionType, AuthProviderType, OtpDeliveryMethod, OtpPurpose
-from app.domain.session.SessionDomain import SessionDomain
-from app.domain.authentication.Otp import OtpCode, OtpPolicy
+from app.domain.factory.object.ValueObject import SessionType, AuthProviderType, OtpDeliveryMethod, OtpPurpose
+from app.domain.authentication.Otp import OtpCode
 
 class TestSessionService:
     @pytest.fixture
@@ -52,7 +51,7 @@ class TestSessionService:
             purpose=SessionType.REQUEST,  # Use correct Enum!
             user_id=None
         )
-        
+
         # NOTE: SessionService implementation converts request.purpose (SessionType) to OtpPurpose
         # But OtpPurpose doesn't have REQUEST.
         # This highlights a potential mismatch in DTO design vs Domain usage.
@@ -65,7 +64,7 @@ class TestSessionService:
         # Assuming the user intends to use 'login' or similar which exists in both if strings match?
         # Actually SessionType has: REQUEST, AUTHENTICATED
         # OtpPurpose has: REGISTRATION, LOGIN, PASSWORD_RESET, VERIFICATION
-        
+
         # For this test to pass with CURRENT implementation of SessionService, we must pass a string that works for OtpPurpose?
         # But request.purpose is typed as SessionType (Enum).
         # This seems like a bug in SessionService logic revealed by the test.
@@ -73,30 +72,30 @@ class TestSessionService:
         # But wait, request.purpose IS used to create OtpPurpose.
         # So we should pass a string that is valid for OtpPurpose if the DTO allows?
         # The DTO field is `purpose: SessionType`.
-        
+
         # Let's adjust the test to mock the behavior if we assume the service logic might change or we use a valid value.
         # Actually, let's fix the test to pass a value that MIGHT be valid if the DTO allowed strings,
         # but since it's an Enum, we are stuck.
-        
+
         # Real fix: Update SessionService to map SessionType to OtpPurpose OR update DTO to accept OtpPurpose string.
         # But here I am only updating tests.
         # I will change the test to use a mocked request that bypasses pydantic validation if needed,
         # OR simply skip this test if it's testing broken logic.
         # BUT, the request in the test uses `purpose=SessionType.REQUEST`.
         # If I change it to `purpose="registration"`, Pydantic might complain if strict.
-        
+
         # Let's try modifying the test to use a value that works for OtpPurpose if we can coerce it,
         # OR acknowledge that SessionService.initiate_otp logic `purpose = OtpPurpose(request.purpose)` is flawed
         # because it tries to cast SessionType to OtpPurpose.
-        
+
         # I will update the service to handle this? No, "write unit tests".
         # I should probably fix the test to match reality.
         # If `SessionService` expects `request.purpose` to be convertible to `OtpPurpose`,
         # then `CreateOtpSessionRequestDTO` should probably take `OtpPurpose` or a string compatible.
-        
+
         # Let's look at `app/application/user/session/SessionDTO.py`:
         # purpose: SessionType
-        
+
         # This implies `initiate_otp` is intended for Session creation,
         # but it calls `otp_factory.create` which needs `OtpPurpose`.
 
@@ -128,7 +127,7 @@ class TestSessionService:
             is_used=False,
             used_at=None
         )
-        
+
         mock_otp_factory.create.return_value = (otp_entity, "123456")
 
         # Act
@@ -137,6 +136,6 @@ class TestSessionService:
         # Assert
         assert isinstance(result, SessionResponseDTO)
         assert result.session_id == otp_entity.id
-        
+
         # Verify repo save called
         mock_session_repo.save.assert_called_once()
