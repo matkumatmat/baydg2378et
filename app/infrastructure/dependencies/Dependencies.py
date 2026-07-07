@@ -29,7 +29,7 @@ from app.application.authentication.token.TokenService import TokenService
 
 # Notification Dependencies
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 from app.infrastructure.notification.LoggingNotificationService import LoggingNotificationService
 
 # Profile Dependencies
@@ -40,16 +40,16 @@ class Dependencies:
         self.settings = settings
         self.db_connection = None
         self.redis_connection = None
-        
+
     async def initialize(self):
         # Initialize database
         self.db_connection = AsyncPostgresConnection(self.settings.database)
         await self.db_connection.initialize()
-        
+
         # Initialize Redis
         self.redis_connection = RedisConnection(self.settings.redis)
         await self.redis_connection.initialize()
-    
+
     def get_token_service_sync(self) -> TokenService:
         """Lightweight sync factory for TokenService (no DB needed)"""
         uuid_generator = UuidGenerator()
@@ -76,7 +76,7 @@ class Dependencies:
             otp_service = await self._create_otp_service(session)
             session_lookup_service = await self._create_session_lookup_service(session)
             uow = SQLAlchemyUnitOfWork(session)
-            
+
             return UserRegistrationService(
                 user_repository=user_repository,
                 session_repository=session_lookup_service,
@@ -93,13 +93,13 @@ class Dependencies:
             user_repository = DatabaseUserRepository(session)
             session_lookup_service = await self._create_session_lookup_service(session)
             otp_service = await self._create_otp_service(session)
-            
+
             uuid_generator = UuidGenerator()
             token_service = TokenService(self.settings.jwt, uuid_generator)
             password_hasher = Salter(self.settings.crypto.password_salt.get_secret_value())
             datetime_utils = DateTimeConverter()
             uow = SQLAlchemyUnitOfWork(session)
-            
+
             return UserLoginService(
                 user_repository=user_repository,
                 session_repository=session_lookup_service,
@@ -172,7 +172,7 @@ class Dependencies:
             finally:
                 # Session closed by generator in DatabaseConnection
                 pass
-    
+
     async def _create_otp_service(self, db_session) -> OtpService:
         """Helper to create OTP service"""
         # Get actual redis client
@@ -183,25 +183,25 @@ class Dependencies:
         salter = Salter(self.settings.crypto.password_salt.get_secret_value())
         uuid_generator = UuidGenerator()
         datetime_utils = DateTimeConverter()
-        
+
         from app.domain.authentication.Otp import OtpPolicy
         otp_policy = OtpPolicy.default()
-        
+
         otp_factory = OtpCodeFactory(
             salter=salter,
             uuid_generator=uuid_generator,
             datetime_converter=datetime_utils,
             otp_policy=otp_policy
         )
-        
+
         otp_limiter = OtpRateLimiter(
             redis_client=redis_client,
             max_requests=3,
             window_seconds=900
         )
-        
+
         notification_service = LoggingNotificationService()
-        
+
         from app.application.user.otp.OtpService import OtpService
         return OtpService(
             storage=redis_storage,
@@ -211,7 +211,7 @@ class Dependencies:
             datetime_utils=datetime_utils,
             notification_service=notification_service
         )
-    
+
     async def _create_session_lookup_service(self, db_session):
         """Helper to create Session Lookup Service"""
         # Get actual redis client
@@ -220,13 +220,13 @@ class Dependencies:
 
         db_session_repo = DatabaseSessionRepository(db_session)
         datetime_utils = DateTimeConverter()
-        
+
         return SessionLookupService(
             redis_repo=redis_session_repo,
             db_repo=db_session_repo,
             datetime_utils=datetime_utils
         )
-    
+
     async def cleanup(self):
         """Cleanup connections"""
         if self.db_connection:

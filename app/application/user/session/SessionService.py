@@ -51,7 +51,7 @@ class SessionService:
 
     async def create_authenticated_session(self, user_id: UUID, device_info: str, ip_address: str):
         current_time = self._date_utils.now_utc()
-        
+
         auth_session_entity, auth_response_dto = self._session_factory.create(
             user_id=user_id,
             device_info=device_info,
