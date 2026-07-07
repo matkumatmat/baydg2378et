@@ -1,5 +1,4 @@
 from uuid import UUID
-from datetime import datetime
 from fastapi import BackgroundTasks
 import structlog
 

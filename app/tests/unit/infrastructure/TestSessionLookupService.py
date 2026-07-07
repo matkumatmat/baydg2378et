@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 from app.application.user.session.SessionLookupService import SessionLookupService
 from app.domain.session.SessionDomain import SessionDomain

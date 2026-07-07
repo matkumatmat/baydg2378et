@@ -1,6 +1,5 @@
 import asyncio
-from uuid import UUID
-from datetime import datetime, timedelta
+from datetime import timedelta
 from fastapi import BackgroundTasks
 
 from app.application.user.login.ILoginUser import ILoginUser
