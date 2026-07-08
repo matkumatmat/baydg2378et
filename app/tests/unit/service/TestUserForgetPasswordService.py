@@ -12,7 +12,7 @@ from app.application.user.forget_password.ForgetPasswordDTO import (
 from app.application.user.otp.OtpDTO import OtpValidationResultDTO
 from app.domain.authentication.User import User
 from app.domain.session.SessionDomain import SessionDomain
-from app.domain.factory.object.ValueObject import SessionStatus, SessionType
+from app.domain.factory.object.ValueObject import SessionStatus, SessionType, UserRole
 
 class MockBackgroundTasks:
     def add_task(self, func, *args, **kwargs):
@@ -52,7 +52,7 @@ class TestUserForgetPasswordService:
         # Arrange
         user = User(
             id=uuid4(), username="u", email="test@test.com", phone="123", region="r", company="c",
-            password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
+            password="pw", role=UserRole.USER, is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
         )
         mock_deps["user_repo"].find_by_email.return_value = user
@@ -74,7 +74,7 @@ class TestUserForgetPasswordService:
         # Arrange
         user = User(
             id=uuid4(), username="u", email="test@test.com", phone="1234567890", region="r", company="c",
-            password="pw", is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
+            password="pw", role=UserRole.USER, is_active=True, created_at=datetime.now(), updated_at=datetime.now(),
             actived_at=None, inactived_at=None, is_verified=True, verified_at=None, deleted=False
         )
         mock_deps["user_repo"].find_by_email.return_value = None
@@ -168,10 +168,12 @@ class TestUserForgetPasswordService:
 
         mock_user = MagicMock(spec=User)
         mock_user.id = user_id
+        mock_user.password = "old_hashed_password"
 
         mock_deps["session_repo"].get_by_id.return_value = session
         mock_deps["user_repo"].find_by_id.return_value = mock_user
         mock_deps["hasher"].hash_password.return_value = "new_hashed_password"
+        mock_deps["hasher"].verify_password.return_value = False
 
         request = ResetPasswordRequestDTO(
             session_id=session_id,
@@ -227,4 +229,34 @@ class TestUserForgetPasswordService:
 
         # Act & Assert
         with pytest.raises(ValueError, match="Session is not active"):
+            await service.reset_password(request)
+
+    @pytest.mark.asyncio
+    async def test_reset_password_reuse_prevented(self, service, mock_deps):
+        # Arrange
+        session_id = uuid4()
+        user_id = uuid4()
+        session = SessionDomain(
+            id=session_id, created_at=datetime.now(), expired_at=datetime.now(),
+            session_type=SessionType.REQUEST, status=SessionStatus.ACTIVE,
+            user_id=user_id,
+            payload={"verified": True}
+        )
+
+        mock_user = MagicMock(spec=User)
+        mock_user.id = user_id
+        mock_user.password = "OldPassword123!"
+
+        mock_deps["session_repo"].get_by_id.return_value = session
+        mock_deps["user_repo"].find_by_id.return_value = mock_user
+        mock_deps["hasher"].verify_password.return_value = True
+
+        request = ResetPasswordRequestDTO(
+            session_id=session_id,
+            new_password="OldPassword123!",
+            confirm_password="OldPassword123!"
+        )
+
+        # Act & Assert
+        with pytest.raises(ValueError, match="New password cannot be the same as the old password"):
             await service.reset_password(request)
