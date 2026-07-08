@@ -167,6 +167,17 @@ class UserForgetPasswordService:
             if not user:
                 raise ValueError("User associated with session not found")
 
+            # Prevent password reuse
+            # OPTIMIZATION: Async password verification
+            # CPU-intensive operation offloaded to thread
+            is_same_password = await asyncio.to_thread(
+                self._password_hasher.verify_password,
+                request.new_password.get_secret_value(),
+                user.password
+            )
+            if is_same_password:
+                raise ValueError("New password cannot be the same as the old password")
+
             # OPTIMIZATION: Async password hashing
             # CPU-intensive operation offloaded to thread
             hashed_password = await asyncio.to_thread(
